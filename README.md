@@ -24,6 +24,7 @@
 Instead of letting an LLM hallucinate diagram syntax separately for every format, VizArc uses a **Universal Compiler Pattern**:
 
 * **Single Source of Truth**: Analyze a system once into a typed, validated **Canonical Architecture Model (JSON IR)**—authored directly by your AI coding agent (zero extra API keys) or via `vizarc scan` / `vizarc generate`.
+* **Persistent SHA-256 Knowledge Graph (`.vizarc/`)**: Incremental local Python AST + SQL DDL + Markdown/config graph with Label Propagation community clustering—zero paid services or vector DBs. Re-parses only modified files, saves agent tokens via `vizarc query`, and rotates IR snapshots for automatic `vizarc compare --latest` diffs.
 * **Deterministic Multi-Format Compilation**: 9 adapters compile the same IR into interactive HTML, vector SVG, and declarative formats with zero extra LLM calls.
 * **42+ Offline Cloud & Stack Icons**: Embedded inline SVG glyphs for AWS, GCP, Azure, Kubernetes, databases, and queues—works 100% offline in both HTML and standalone `.svg` exports.
 * **Static & Visual QA**: Built-in graph linting + SVG bounding-box collision checks (`vizarc validate`), headless browser verification (`vizarc browser-check`), cycle/coupling diagnostics (`vizarc diagnose`), and interactive Before/Delta/After visual diffs (`vizarc compare --format html`).
@@ -162,14 +163,15 @@ vizarc template serverless-aws --format svg -o serverless.svg
 vizarc template microservices-gke --format all -o ./gke_export
 ```
 
-### Generate, Scan, Diagnose, QA & Visual Diff
+### Generate, Scan, Query, Diagnose, QA & Visual Diff
 ```bash
 vizarc generate "Microservices payment platform with Stripe, Kafka, and Postgres" --format all --output ./dist
-vizarc scan . --format all --output ./architecture_docs
+vizarc scan . --format all --report GRAPH_REPORT.md --output ./architecture_docs
+vizarc query "engine"
 vizarc diagnose .
 vizarc validate architecture.html
 vizarc browser-check architecture.html
-vizarc compare base_arch.html head_arch.html --format html -o architecture_diff.html
+vizarc compare --latest --format html -o architecture_diff.html
 ```
 
 ---

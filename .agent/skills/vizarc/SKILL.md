@@ -20,8 +20,7 @@ VizArc compiles a single **Canonical Architecture Model (JSON IR)** deterministi
 When running inside Google Antigravity, analyze the codebase or specification with your native search and file-reading tools, author a Canonical Architecture IR JSON, and compile it deterministically with `vizarc compile`:
 
 1. **Inspect the codebase or requirements**:
-   - Search and read key source files to identify entrypoints, services, queues, databases, external APIs, and exact file paths.
-   - Optionally run `vizarc diagnose .` in the terminal to detect circular dependencies, coupling hotspots, and the recommended archetype.
+   - First query the persistent SHA-256 knowledge graph (`vizarc diagnose .` and `vizarc query "<topic>" --json`) to inspect modules, AST symbols, SQL tables, communities, and callers with minimal context overhead; then read only the targeted source files.
 2. **Author the Canonical Architecture IR JSON**:
    - Read [ir-schema.md](../../../shared/references/ir-schema.md) for the exact IR schema, 10 archetypes (`architecture`, `workflow`, `sequence`, `dataflow`, `lifecycle`, `erd`, `class`, `tree`, `timeline`, `waterfall`), tier IDs, and static lint rules.
    - Populate `decisions` (ADRs), `flow_steps`, `tiers`, `nodes` (with real `files`), and `edges` (with explicit `protocol` values like `HTTPS`, `gRPC`, `REST`, `SQL`, `Kafka`, `Redis`).

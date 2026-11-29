@@ -156,3 +156,72 @@ def test_claude_marketplace_and_plugin_manifests():
     assert mkt["name"] == "vizarc"
     assert mkt["plugins"][0]["name"] == "vizarc"
     assert mkt["plugins"][0]["source"] == "./"
+
+
+def test_persistent_sha256_graph_cache_ast_sql_and_query(tmp_path: Path):
+    from vizarc.graph_store import GraphStore
+
+    (tmp_path / "app.py").write_text(
+        '"""Entrypoint."""\nfrom service import BillingService\ndef run():\n    return BillingService()\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "service.py").write_text(
+        'class BillingService:\n    def charge(self):\n        return True\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "schema.sql").write_text(
+        "CREATE TABLE invoices (id INT PRIMARY KEY, user_id INT REFERENCES users(id));\n",
+        encoding="utf-8",
+    )
+
+    store = GraphStore(str(tmp_path))
+    g1 = store.sync()
+    assert g1["cache_stats"]["total_files"] == 3
+    assert g1["cache_stats"]["cached_hits"] == 0
+    assert g1["cache_stats"]["reparsed"] == 3
+    assert "invoices" in g1["tables"]
+    assert (tmp_path / ".vizarc" / "cache.json").exists()
+    assert (tmp_path / ".vizarc" / "graph.json").exists()
+
+    # Second sync with no changes -> 100% cache hits
+    g2 = store.sync()
+    assert g2["cache_stats"]["cached_hits"] == 3
+    assert g2["cache_stats"]["reparsed"] == 0
+
+    # Modify 1 file + delete schema.sql -> only modified file reparsed, deleted pruned
+    (tmp_path / "service.py").write_text(
+        'class BillingService:\n    def charge_v2(self):\n        return True\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "schema.sql").unlink()
+    g3 = store.sync()
+    assert g3["cache_stats"]["cached_hits"] == 1
+    assert g3["cache_stats"]["reparsed"] == 1
+    assert g3["cache_stats"]["deleted"] == 1
+    assert g3["tables"] == []
+
+    # Query persistent graph for AST symbol and callers
+    q = store.query("BillingService", refresh=False)
+    assert q["match_count"] >= 1
+    svc_match = next(m for m in q["matches"] if m["id"] == "service")
+    assert "charge_v2" in svc_match["functions"]
+    assert "app" in svc_match["callers"]
+
+    # Snapshot rotation & CLI compare --latest
+    ir1 = validate_ir(get_demo_ir())
+    ir2 = validate_ir({
+        **ir1,
+        "nodes": [*ir1["nodes"], {"id": "ledger", "label": "Ledger", "tier": "data", "tech": "PostgreSQL"}],
+        "edges": [*ir1["edges"], {"from": "order_svc", "to": "ledger", "label": "Append", "protocol": "SQL"}],
+    })
+    store.save_ir_snapshot(ir1)
+    store.save_ir_snapshot(ir2)
+    runner = CliRunner()
+    res_q = runner.invoke(cli_main, ["query", "BillingService", "--path", str(tmp_path), "--json"])
+    assert res_q.exit_code == 0, res_q.output
+    assert json.loads(res_q.output)["match_count"] >= 1
+
+    diff_out = tmp_path / "latest_diff.html"
+    res_cmp = runner.invoke(cli_main, ["compare", "--latest", "--path", str(tmp_path), "--format", "html", "-o", str(diff_out)])
+    assert res_cmp.exit_code == 0, res_cmp.output
+    assert "Ledger" in diff_out.read_text(encoding="utf-8")

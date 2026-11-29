@@ -18,6 +18,8 @@ import streamlit.components.v1 as components
 from dotenv import load_dotenv
 
 from vizarc.engine import VizArcEngine
+from vizarc.analyzer import CodebaseAnalyzer
+from vizarc.graph_store import GraphStore
 from vizarc.templates import TEMPLATES, get_template
 from vizarc.adapters import render_ir
 from vizarc.adapters.svg_adapter import render_svg_diagram
@@ -127,6 +129,8 @@ with col_editor:
     with col_btn_load:
         load_preset_clicked = st.button("⚡ Load", use_container_width=True)
 
+    scan_repo_clicked = st.button("📂 Scan Workspace (Cached Graph)", use_container_width=True)
+
     # Downloads in Left Pane
     if current_ir:
         st.markdown("<div style='margin-top: 6px;'></div>", unsafe_allow_html=True)
@@ -182,6 +186,17 @@ with col_editor:
             st.rerun()
 
 # Action Logic
+if scan_repo_clicked:
+    with st.spinner("Running incremental SHA-256 codebase graph scan..."):
+        analyzer = CodebaseAnalyzer(".")
+        graph = analyzer.store.sync(force_rebuild=False)
+        stats = graph.get("cache_stats", {})
+        st.session_state.current_ir = analyzer.build_offline_ir()
+        st.session_state.spec_text = st.session_state.current_ir.get("summary", "")
+        st.session_state.preset_id = None
+        st.session_state.last_cache_stats = stats
+        st.rerun()
+
 if load_preset_clicked:
     tpl = get_template(selected_tpl_id)
     if tpl:
@@ -294,5 +309,24 @@ with col_preview:
             if base_tpl:
                 diff_html = qa_engine.compare_html(base_tpl["ir"], current_ir)
                 components.html(diff_html, height=560, scrolling=True)
+
+        with st.expander("🧠 Knowledge Graph & Query (SHA-256 Cached)", expanded=False):
+            if st.session_state.get("last_cache_stats"):
+                cs = st.session_state["last_cache_stats"]
+                st.caption(
+                    f"Last sync: {cs.get('total_files', 0)} files "
+                    f"({cs.get('cached_hits', 0)} cached hits, {cs.get('reparsed', 0)} reparsed, {cs.get('deleted', 0)} pruned)"
+                )
+            kg_query = st.text_input("Query modules, classes, functions, or SQL tables:", placeholder="e.g. compiler, engine, GraphStore")
+            if kg_query.strip():
+                q_res = GraphStore(".").query(kg_query.strip(), refresh=True)
+                st.write(f"**Matches:** {q_res['match_count']} module(s)")
+                for m in q_res["matches"][:6]:
+                    st.markdown(
+                        f"- **`{m['id']}`** (C{m.get('community', 0)}) — Callers: `{', '.join(m.get('callers', [])[:4]) or 'none'}` | "
+                        f"Calls: `{', '.join(m.get('calls', [])[:4]) or 'none'}`"
+                    )
+                if q_res["tables"]:
+                    st.write(f"**SQL Tables:** {', '.join(q_res['tables'])}")
     else:
         st.info("👈 Enter a system description or load a preset, then click 'Generate Canvas'.")

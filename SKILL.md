@@ -78,14 +78,17 @@ vizarc generate "Microservices payment gateway with Stripe and Kafka" --output a
 # Generate standalone SVG vector graphic with embedded cloud service icons
 vizarc generate "AWS serverless topology with Lambda and DynamoDB" --format svg -o arch.svg
 
-# Scan local codebase and generate an interactive architecture explainer
-vizarc scan . --format html --output architecture.html
+# Scan local codebase (SHA-256 cached AST/SQL graph) and generate an interactive explainer + report
+vizarc scan . --format html --report GRAPH_REPORT.md --output architecture.html
 
-# Diagnose codebase cycles & coupling hotspots, validate graphs + layout, run browser QA, or generate visual diffs
+# Query the persistent local knowledge graph (.vizarc/graph.json) with zero vector DB
+vizarc query "engine" --json
+
+# Diagnose cycles/communities, validate graphs + layout, run browser QA, or diff latest snapshots
 vizarc diagnose .
 vizarc validate architecture.html
 vizarc browser-check architecture.html
-vizarc compare base_arch.html head_arch.html --format html -o architecture_diff.html
+vizarc compare --latest --format html -o architecture_diff.html
 
 # Compile into ALL 9 formats simultaneously (HTML, SVG, D2, C4, Mermaid, PlantUML, DOT, Excalidraw, ASCII)
 vizarc generate "RAG AI Agent system" --format all -o ./dist

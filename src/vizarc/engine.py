@@ -314,6 +314,12 @@ class VizArcEngine:
         diff = self.compare(base_ir, head_ir)
         return render_visual_diff_html(base_ir, head_ir, diff)
 
-    def diagnose(self, codebase_path: str = ".") -> Dict[str, Any]:
-        """Scans code, finds dependency cycles, calculates coupling hotspots, and recommends archetypes."""
-        return CodebaseAnalyzer(codebase_path).diagnose()
+    def diagnose(self, codebase_path: str = ".", use_cache: bool = True) -> Dict[str, Any]:
+        """Scans code via persistent `.vizarc/` cache, finds cycles, communities, and coupling hotspots."""
+        return CodebaseAnalyzer(codebase_path).diagnose(use_cache=use_cache)
+
+    def query_graph(self, term: str, codebase_path: str = ".", refresh: bool = True) -> Dict[str, Any]:
+        """Queries the persistent local knowledge graph (`.vizarc/graph.json`)."""
+        from .graph_store import GraphStore
+
+        return GraphStore(codebase_path).query(term, refresh=refresh)

@@ -20,8 +20,7 @@ VizArc compiles a single **Canonical Architecture Model (JSON IR)** deterministi
 When running inside OpenAI Codex, inspect the codebase or prompt directly, write a Canonical Architecture IR JSON file, and compile it deterministically with the `vizarc` CLI:
 
 1. **Inspect the codebase or requirements**:
-   - Explore the repository files to map entrypoints, services, queues, data stores, external APIs, and real file paths.
-   - Optionally run `vizarc diagnose .` to detect circular dependencies, coupling hotspots, and the recommended archetype.
+   - First query the persistent SHA-256 knowledge graph (`vizarc diagnose .` and `vizarc query "<topic>" --json`) to inspect modules, AST symbols, SQL tables, communities, and callers with minimal tokens; then inspect only the targeted files.
 2. **Author the Canonical Architecture IR JSON**:
    - Read [ir-schema.md](../../../shared/references/ir-schema.md) for the exact IR schema, 10 archetypes (`architecture`, `workflow`, `sequence`, `dataflow`, `lifecycle`, `erd`, `class`, `tree`, `timeline`, `waterfall`), tier IDs, and static lint rules.
    - Include `decisions` (ADRs), `flow_steps`, `tiers`, `nodes` (with `files`), and `edges` (with explicit `protocol` values like `HTTPS`, `gRPC`, `REST`, `SQL`, `Kafka`, `Redis`).

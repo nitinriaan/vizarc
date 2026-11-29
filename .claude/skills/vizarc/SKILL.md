@@ -22,8 +22,7 @@ VizArc compiles a single **Canonical Architecture Model (JSON IR)** deterministi
 When running inside Claude Code, **you** analyze the codebase or prompt directly, author a Canonical Architecture IR JSON, and compile it deterministically with `vizarc compile`:
 
 1. **Inspect the codebase or requirements**:
-   - Use `Glob`, `Grep`, and `Read` to map entrypoints, services, queues, databases, external APIs, and real file paths.
-   - Optionally run `vizarc diagnose .` to detect circular dependencies, fan-in/fan-out coupling hotspots, and the recommended archetype.
+   - First query the persistent SHA-256 knowledge graph (`vizarc diagnose .` and `vizarc query "<topic>" --json`) to discover modules, classes, functions, SQL tables, communities, and callers with minimal tokens; then use `Read`/`Grep` only on the relevant files.
 2. **Author the Canonical Architecture IR JSON**:
    - Read [ir-schema.md](../../../shared/references/ir-schema.md) for the exact IR schema, 10 archetypes (`architecture`, `workflow`, `sequence`, `dataflow`, `lifecycle`, `erd`, `class`, `tree`, `timeline`, `waterfall`), tier IDs, and static lint rules.
    - Include `decisions` (ADRs), `flow_steps`, `tiers`, `nodes` (with `files`), and `edges` (with explicit `protocol` values like `HTTPS`, `gRPC`, `REST`, `SQL`, `Kafka`, `Redis`).

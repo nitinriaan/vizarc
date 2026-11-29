@@ -23,6 +23,7 @@ from vizarc.adapters import render_all_formats, render_ir
 from vizarc.adapters.svg_adapter import render_svg_diagram
 from vizarc.analyzer import CodebaseAnalyzer
 from vizarc.engine import VizArcEngine
+from vizarc.graph_store import GraphStore
 from vizarc.ir import lint_ir, validate_ir
 from vizarc.templates import TEMPLATES, get_template
 
@@ -243,6 +244,7 @@ def compile_ir(ir_source: str, format: str, output: Optional[str], orientation: 
         if strict:
             sys.exit(1)
 
+    GraphStore(".").save_ir_snapshot(ir)
     _write_or_print_output(ir, format, output, orientation, open_browser)
 
 
@@ -267,15 +269,39 @@ def compile_ir(ir_source: str, format: str, output: Optional[str], orientation: 
     help="Layout direction for SVG renderer (horizontal LR vs vertical TB).",
 )
 @click.option(
+    "--no-cache",
+    is_flag=True,
+    default=False,
+    help="Force full SHA-256 graph rebuild instead of reusing unchanged cached files.",
+)
+@click.option(
+    "--report",
+    type=click.Path(writable=True),
+    default=None,
+    help="Optional path to export Markdown knowledge-graph summary (e.g. GRAPH_REPORT.md).",
+)
+@click.option(
     "--open", "open_browser",
     is_flag=True,
     default=False,
     help="Automatically open HTML in browser.",
 )
-def scan(path: str, format: str, output: Optional[str], orientation: str, open_browser: bool):
-    """Scan a local directory/codebase and compile architecture diagrams."""
+def scan(path: str, format: str, output: Optional[str], orientation: str, no_cache: bool, report: Optional[str], open_browser: bool):
+    """Scan a local codebase using incremental SHA-256 graph caching and compile diagrams."""
     console.print(f"[bold cyan]VizArc scanning repository:[/bold cyan] {path}...")
     analyzer = CodebaseAnalyzer(path)
+    graph = analyzer.store.sync(force_rebuild=no_cache)
+    stats = graph.get("cache_stats", {})
+    console.print(
+        f"[dim]Graph cache: {stats.get('cached_hits', 0)} hits, {stats.get('reparsed', 0)} parsed, "
+        f"{stats.get('deleted', 0)} pruned ({graph.get('community_count', 0)} communities)[/dim]"
+    )
+
+    if report:
+        report_path = Path(report)
+        report_path.write_text(GraphStore.render_markdown_report(graph), encoding="utf-8")
+        console.print(f"[bold green]✔ Graph report saved to:[/bold green] {report_path.resolve()}")
+
     analysis = analyzer.analyze()
     context = analyzer.format_summary_for_prompt(analysis)
 
@@ -285,6 +311,7 @@ def scan(path: str, format: str, output: Optional[str], orientation: str, open_b
     prompt = f"Map the architectural components, service layers, and data flow for the {analysis['root_name']} project."
     engine = VizArcEngine()
     ir = engine.generate_ir(prompt=prompt, codebase_context=context, codebase_path=path)
+    analyzer.store.save_ir_snapshot(ir)
 
     if not output and format not in ("all", "html", "svg"):
         output = f"ARCHITECTURE.{FORMAT_EXTENSIONS.get(format, 'txt')}"
@@ -471,8 +498,20 @@ def browser_check(target: str):
 
 
 @main.command()
-@click.argument("base_path", required=True, type=click.Path(exists=True))
-@click.argument("head_path", required=True, type=click.Path(exists=True))
+@click.argument("base_path", required=False, type=click.Path(exists=True))
+@click.argument("head_path", required=False, type=click.Path(exists=True))
+@click.option(
+    "--latest",
+    is_flag=True,
+    default=False,
+    help="Automatically compare cached snapshots (.vizarc/ir.prev.json vs .vizarc/ir.json).",
+)
+@click.option(
+    "--path",
+    default=".",
+    type=click.Path(exists=True),
+    help="Repository root for --latest snapshot lookup.",
+)
 @click.option(
     "--format", "-f",
     type=click.Choice(["terminal", "html", "json"], case_sensitive=False),
@@ -491,9 +530,20 @@ def browser_check(target: str):
     default=False,
     help="Open generated HTML diff in browser.",
 )
-def compare(base_path: str, head_path: str, format: str, output: Optional[str], open_browser: bool):
+def compare(base_path: Optional[str], head_path: Optional[str], latest: bool, path: str, format: str, output: Optional[str], open_browser: bool):
     """Architecture delta and visual diff analyzer (terminal, JSON, or Before/Delta/After HTML)."""
     engine = VizArcEngine()
+
+    if latest or (not base_path and not head_path):
+        store = GraphStore(path)
+        if not store.prev_ir_file.exists() or not store.ir_file.exists():
+            console.print("[bold red]Compare Error:[/bold red] Cached snapshots '.vizarc/ir.prev.json' and '.vizarc/ir.json' not found. Pass two paths or run two scans/compiles first.")
+            sys.exit(1)
+        base_path = str(store.prev_ir_file)
+        head_path = str(store.ir_file)
+    elif not base_path or not head_path:
+        console.print("[bold red]Compare Error:[/bold red] Provide both BASE_PATH and HEAD_PATH, or use --latest.")
+        sys.exit(1)
 
     try:
         base_ir = _load_ir_payload(base_path)
@@ -562,14 +612,22 @@ def compare(base_path: str, head_path: str, format: str, output: Optional[str], 
 
 @main.command()
 @click.argument("path", default=".", type=click.Path(exists=True))
-def diagnose(path: str):
-    """Deep codebase architecture diagnosis: cycles, coupling hotspots, and archetypes."""
+@click.option(
+    "--no-cache",
+    is_flag=True,
+    default=False,
+    help="Rebuild `.vizarc/` SHA-256 graph cache from scratch.",
+)
+def diagnose(path: str, no_cache: bool):
+    """Deep codebase architecture diagnosis: cycles, communities, and coupling hotspots."""
     engine = VizArcEngine()
-    results = engine.diagnose(path)
+    results = engine.diagnose(path, use_cache=not no_cache)
+    stats = results.get("cache_stats", {})
 
     console.print(Panel(
         f"[bold white]{results['summary']}[/bold white]\n"
-        f"Recommended Archetype: [bold green]{results['recommended_archetype'].upper()}[/bold green]",
+        f"Recommended Archetype: [bold green]{results['recommended_archetype'].upper()}[/bold green]\n"
+        f"[dim]Cache: {stats.get('cached_hits', 0)} hits, {stats.get('reparsed', 0)} reparsed, {stats.get('deleted', 0)} pruned[/dim]",
         title=f"🔍 Codebase Architecture Diagnosis: {results['root_name']}",
         border_style="cyan",
     ))
@@ -582,14 +640,78 @@ def diagnose(path: str):
         console.print("[bold green]✔ Zero circular dependencies detected across internal modules.[/bold green]")
 
     if results["coupling_hotspots"]:
-        table = Table(title="🔥 Architectural Coupling Hotspots (Fan-In / Fan-Out)", border_style="yellow")
+        table = Table(title="🔥 Architectural Coupling Hotspots (God Nodes)", border_style="yellow")
         table.add_column("Module", style="bold white")
+        table.add_column("Community", style="magenta")
         table.add_column("Fan-In (Callers)", style="green")
         table.add_column("Fan-Out (Dependencies)", style="yellow")
         table.add_column("Total Coupling", style="cyan")
         for h in results["coupling_hotspots"]:
-            table.add_row(h["module"], str(h["fan_in"]), str(h["fan_out"]), str(h["total"]))
+            table.add_row(h["module"], f"C{h.get('community', 0)}", str(h["fan_in"]), str(h["fan_out"]), str(h["total"]))
         console.print(table)
+
+
+@main.command()
+@click.argument("term", required=True)
+@click.option(
+    "--path",
+    default=".",
+    type=click.Path(exists=True),
+    help="Repository root containing `.vizarc/graph.json`.",
+)
+@click.option(
+    "--no-refresh",
+    is_flag=True,
+    default=False,
+    help="Query cached graph directly without incremental SHA-256 refresh.",
+)
+@click.option(
+    "--json", "as_json",
+    is_flag=True,
+    default=False,
+    help="Emit machine-readable JSON for AI coding agents.",
+)
+def query(term: str, path: str, no_refresh: bool, as_json: bool):
+    """Query the persistent local knowledge graph (modules, symbols, callers, SQL tables)."""
+    engine = VizArcEngine()
+    res = engine.query_graph(term, codebase_path=path, refresh=not no_refresh)
+
+    if as_json:
+        console.print(json.dumps(res, indent=2))
+        return
+
+    stats = res.get("cache_stats") or {}
+    console.print(
+        f"\n[bold cyan]VizArc Knowledge Graph Query:[/bold cyan] '{term}' "
+        f"[dim](hits: {stats.get('cached_hits', 0)}, reparsed: {stats.get('reparsed', 0)})[/dim]"
+    )
+    if not res["matches"] and not res["tables"] and not res["docs"]:
+        console.print("[yellow]No matching modules, symbols, tables, or docs found.[/yellow]\n")
+        return
+
+    if res["matches"]:
+        table = Table(title=f"Matching Modules ({res['match_count']})", border_style="cyan")
+        table.add_column("Module", style="bold white")
+        table.add_column("Comm", style="magenta")
+        table.add_column("Callers (In)", style="green")
+        table.add_column("Calls (Out)", style="yellow")
+        table.add_column("Key Symbols", style="dim")
+        for m in res["matches"]:
+            syms = ", ".join((m.get("classes") or [])[:3] + (m.get("functions") or [])[:3]) or "-"
+            table.add_row(
+                m["id"],
+                f"C{m.get('community', 0)}",
+                ", ".join(m.get("callers", [])[:4]) or "-",
+                ", ".join(m.get("calls", [])[:4]) or "-",
+                syms,
+            )
+        console.print(table)
+
+    if res["tables"]:
+        console.print(f"[bold green]SQL Tables:[/bold green] {', '.join(res['tables'])}")
+    if res["docs"]:
+        console.print("[bold blue]Matching Docs / Configs:[/bold blue] " + ", ".join(d["file"] for d in res["docs"]))
+    console.print("")
 
 
 SKILL_PLATFORMS = {
