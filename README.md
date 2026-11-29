@@ -23,7 +23,6 @@
   </a><br/>
   <sub>
     🎬 <a href="https://github.com/nitinriaan/vizarc/raw/main/assets/demo/vizarc-demo.mp4"><strong>Watch Full 1080p Demo Video (MP4)</strong></a> ·
-    📁 <a href="assets/demo/vizarc-demo.mp4"><code>assets/demo/vizarc-demo.mp4</code></a>
   </sub>
 </p>
 
