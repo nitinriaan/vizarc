@@ -22,7 +22,7 @@
     <img src="assets/demo/vizarc-demo-preview.gif" alt="VizArc Demo Walkthrough — One Canonical IR to Nine Deterministic Outputs" width="840"/>
   </a><br/>
   <sub>
-    🎬 <a href="https://github.com/nitinriaan/vizarc/raw/main/assets/demo/vizarc-demo.mp4"><strong>Watch Full 1080p Demo Video (MP4)</strong></a> ·
+    🎬 <a href="https://github.com/nitinriaan/vizarc/raw/main/assets/demo/vizarc-demo.mp4"><strong>Watch Full 1080p Demo Video (MP4)</strong></a>
   </sub>
 </p>
 
