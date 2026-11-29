@@ -136,12 +136,12 @@ If you want to run VizArc directly from the command line or CI pipelines without
    ```bash
    pip install -e .
    ```
-2. **(Optional) Configure a Free Gemini API Key** from [Google AI Studio](https://aistudio.google.com/) for `vizarc generate` and `vizarc scan`:
+2. **(Optional) Configure an LLM API Key** (`GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/), or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`) for AI-powered `vizarc generate` and `vizarc scan`:
    ```bash
    cp .env.example .env
    # Edit .env and paste: GEMINI_API_KEY=your_key_here
    ```
-   *(Note: `vizarc compile`, `vizarc template`, `vizarc validate`, `vizarc compare`, and `vizarc diagnose` work 100% offline with no API key.)*
+   *(Note: `vizarc compile`, `vizarc scan .` offline mode, `vizarc template`, `vizarc validate`, `vizarc compare`, and `vizarc diagnose` all work 100% offline with no API key.)*
 
 ---
 
@@ -181,6 +181,7 @@ Try the interactive browser demo without installing locally:
 
 Or run the demo UI locally:
 ```bash
+pip install -e ".[studio]"
 streamlit run app.py
 ```
 

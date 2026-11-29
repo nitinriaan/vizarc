@@ -21,6 +21,7 @@ from vizarc.engine import VizArcEngine
 from vizarc.templates import TEMPLATES, get_template
 from vizarc.adapters import render_ir
 from vizarc.adapters.svg_adapter import render_svg_diagram
+from vizarc.cli import FORMAT_EXTENSIONS
 from vizarc.compiler import compile_to_html
 from vizarc.logo_data import LOGO_LIGHT_URI, LOGO_DARK_URI
 
@@ -191,13 +192,15 @@ if load_preset_clicked:
 
 if generate_clicked:
     with st.spinner("Analyzing architecture and generating interactive canvas..."):
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            try:
-                api_key = st.secrets.get("GEMINI_API_KEY")
-            except Exception:
-                pass
-        engine = VizArcEngine(api_key=api_key)
+        for secret_key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+            if not os.getenv(secret_key):
+                try:
+                    val = st.secrets.get(secret_key)
+                    if val:
+                        os.environ[secret_key] = val
+                except Exception:
+                    pass
+        engine = VizArcEngine()
         ir = engine.generate_ir(prompt=spec_input)
         if engine.last_error:
             st.error(f"⚠️ Generation issue: {engine.last_error}")
@@ -254,15 +257,16 @@ with col_preview:
                 else:
                     compiled_output = render_ir(current_ir, target_format=fmt_key)
 
+                file_ext = FORMAT_EXTENSIONS.get(fmt_key, fmt_key)
                 col_info, col_copy = st.columns([4, 1])
                 with col_info:
                     if playground_url:
                         st.markdown(f"💡 **Tip:** Preview online at [{playground_url}]({playground_url})")
                 with col_copy:
                     st.download_button(
-                        label=f"💾 Save .{fmt_key}",
+                        label=f"💾 Save .{file_ext}",
                         data=compiled_output,
-                        file_name=f"architecture.{fmt_key}",
+                        file_name=f"architecture.{file_ext}",
                         mime="text/plain",
                         use_container_width=True
                     )
