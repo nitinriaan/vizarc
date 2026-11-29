@@ -2,8 +2,7 @@
 Universal Adapter Registry: compiles Canonical Architecture IR to any target format.
 """
 
-from typing import Dict, Any
-from .base import BaseAdapter
+from typing import Any
 from .d2_adapter import D2Adapter
 from .mermaid_adapter import MermaidAdapter
 from .structurizr_adapter import StructurizrAdapter
@@ -27,13 +26,13 @@ ADAPTERS = {
     "ascii": ASCIIAdapter()
 }
 
-def render_ir(ir: Dict[str, Any], target_format: str = "html") -> str:
+def render_ir(ir: dict[str, Any], target_format: str = "html") -> str:
     """Renders a Canonical Architecture IR to the specified format."""
     fmt = target_format.lower().strip()
     adapter = ADAPTERS.get(fmt, ADAPTERS["html"])
     return adapter.render(ir)
 
-def render_all_formats(ir: Dict[str, Any]) -> Dict[str, str]:
+def render_all_formats(ir: dict[str, Any]) -> dict[str, str]:
     """Renders a Canonical Architecture IR to all supported formats in one pass."""
     return {
         fmt_name: adapter.render(ir)

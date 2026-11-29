@@ -7,11 +7,10 @@ HTML (Interactive), SVG (Vector), D2, Structurizr C4, Mermaid, PlantUML, Graphvi
 import json
 import os
 import re
-import shutil
 import sys
 import webbrowser
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 import click
 from rich.console import Console
@@ -48,7 +47,7 @@ ALL_FORMATS = [
 ]
 
 
-def _load_ir_payload(source: str) -> Dict[str, Any]:
+def _load_ir_payload(source: str) -> dict[str, Any]:
     """Loads Canonical Architecture IR from a JSON file, HTML file, or '-' (stdin)."""
     if source == "-":
         raw = sys.stdin.read()
@@ -66,7 +65,7 @@ def _load_ir_payload(source: str) -> Dict[str, Any]:
     raise ValueError(f"No Canonical Architecture IR JSON found in '{source}'.")
 
 
-def _render_single(ir: Dict[str, Any], fmt: str, orientation: str) -> str:
+def _render_single(ir: dict[str, Any], fmt: str, orientation: str) -> str:
     """Renders a validated IR into a single target format."""
     if fmt == "svg":
         return render_svg_diagram(ir, orientation=orientation)
@@ -76,9 +75,9 @@ def _render_single(ir: Dict[str, Any], fmt: str, orientation: str) -> str:
 
 
 def _write_or_print_output(
-    ir: Dict[str, Any],
+    ir: dict[str, Any],
     fmt: str,
-    output: Optional[str],
+    output: str | None,
     orientation: str,
     open_browser: bool,
     default_file_stem: str = "architecture",
@@ -187,7 +186,7 @@ def main():
     default=False,
     help="Open generated HTML/SVG in browser.",
 )
-def generate(prompt: str, format: str, archetype: Optional[str], output: Optional[str], orientation: str, provider: str, open_browser: bool):
+def generate(prompt: str, format: str, archetype: str | None, output: str | None, orientation: str, provider: str, open_browser: bool):
     """Generate architecture diagrams from a prompt specification."""
     engine = VizArcEngine(provider=provider)
     console.print(f"[bold cyan]VizArc[/bold cyan] compiling to [green]{format.upper()}[/green]...")
@@ -227,7 +226,7 @@ def generate(prompt: str, format: str, archetype: Optional[str], output: Optiona
     default=False,
     help="Open generated HTML/SVG in browser.",
 )
-def compile_ir(ir_source: str, format: str, output: Optional[str], orientation: str, strict: bool, open_browser: bool):
+def compile_ir(ir_source: str, format: str, output: str | None, orientation: str, strict: bool, open_browser: bool):
     """Compile a Canonical Architecture IR JSON file (or '-' for stdin) deterministically with zero LLM calls."""
     try:
         raw_ir = _load_ir_payload(ir_source)
@@ -286,7 +285,7 @@ def compile_ir(ir_source: str, format: str, output: Optional[str], orientation: 
     default=False,
     help="Automatically open HTML in browser.",
 )
-def scan(path: str, format: str, output: Optional[str], orientation: str, no_cache: bool, report: Optional[str], open_browser: bool):
+def scan(path: str, format: str, output: str | None, orientation: str, no_cache: bool, report: str | None, open_browser: bool):
     """Scan a local codebase using incremental SHA-256 graph caching and compile diagrams."""
     console.print(f"[bold cyan]VizArc scanning repository:[/bold cyan] {path}...")
     analyzer = CodebaseAnalyzer(path)
@@ -360,7 +359,7 @@ def templates():
     default=False,
     help="Open generated diagram in browser.",
 )
-def template(template_id: str, format: str, output: Optional[str], orientation: str, open_browser: bool):
+def template(template_id: str, format: str, output: str | None, orientation: str, open_browser: bool):
     """Render a preset architecture template directly (100% offline)."""
     tpl = get_template(template_id)
     if not tpl:
@@ -530,7 +529,7 @@ def browser_check(target: str):
     default=False,
     help="Open generated HTML diff in browser.",
 )
-def compare(base_path: Optional[str], head_path: Optional[str], latest: bool, path: str, format: str, output: Optional[str], open_browser: bool):
+def compare(base_path: str | None, head_path: str | None, latest: bool, path: str, format: str, output: str | None, open_browser: bool):
     """Architecture delta and visual diff analyzer (terminal, JSON, or Before/Delta/After HTML)."""
     engine = VizArcEngine()
 

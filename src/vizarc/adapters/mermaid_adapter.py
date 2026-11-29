@@ -4,13 +4,13 @@ archetype-native Mermaid.js syntax (flowchart, sequenceDiagram, erDiagram,
 classDiagram, or stateDiagram-v2).
 """
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseAdapter, escape_label, sanitize_id
 
 
 class MermaidAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         archetype = (ir.get("archetype") or "architecture").lower().strip()
         tiers = ir.get("tiers", [])
         nodes = ir.get("nodes", [])

@@ -4,7 +4,7 @@ Base Adapter class and shared sanitization helpers for all VizArc rendering back
 
 import re
 from abc import ABC, abstractmethod
-from typing import Any, Dict
+from typing import Any
 
 
 def sanitize_id(raw_id: Any, fallback: str = "node") -> str:
@@ -26,6 +26,6 @@ def escape_label(text: Any) -> str:
 
 class BaseAdapter(ABC):
     @abstractmethod
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         """Transforms Canonical Architecture IR into the target diagram format."""
         pass

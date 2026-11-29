@@ -3,9 +3,9 @@ VizArc Architecture Template Library.
 Includes 13 production-grade preset architecture templates (inspired by vizarch).
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Any
 
-TEMPLATES: List[Dict[str, Any]] = [
+TEMPLATES: list[dict[str, Any]] = [
     {
         "id": "serverless-aws",
         "name": "Serverless (AWS)",
@@ -503,13 +503,13 @@ TEMPLATES: List[Dict[str, Any]] = [
     }
 ]
 
-def get_template(template_id: str) -> Optional[Dict[str, Any]]:
+def get_template(template_id: str) -> dict[str, Any] | None:
     """Fetches template by ID or returns None."""
     for t in TEMPLATES:
         if t["id"] == template_id:
             return t
     return None
 
-def list_templates() -> List[Dict[str, str]]:
+def list_templates() -> list[dict[str, str]]:
     """Returns list of template summaries."""
     return [{"id": t["id"], "name": t["name"], "description": t["description"]} for t in TEMPLATES]

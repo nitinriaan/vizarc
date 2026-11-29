@@ -11,11 +11,11 @@ Features Dynamic Workflow Route Tracing with Live Node State Updates:
 
 import html as html_lib
 import json
-from typing import Dict, Any
-from .services import infer_service_metadata, PROTOCOL_COLORS, PROVIDER_COLORS, VECTOR_ICONS
+from typing import Any
+from .services import infer_service_metadata, PROTOCOL_COLORS
 from .logo_data import LOGO_LIGHT_URI, LOGO_DARK_URI, FAVICON_URI
 
-def compile_to_html(ir: Dict[str, Any]) -> str:
+def compile_to_html(ir: dict[str, Any]) -> str:
     """
     Takes an Architecture IR and produces a self-contained, publication-grade interactive canvas HTML file.
     """

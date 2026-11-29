@@ -9,7 +9,7 @@ import os
 import re
 import urllib.request
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -35,7 +35,7 @@ AVAILABLE_GEMINI_MODELS = [
 ]
 
 
-def _extract_json_object(raw_text: str) -> Dict[str, Any]:
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw_text or "{}").strip(), flags=re.MULTILINE)
     return json.loads(cleaned)
 
@@ -43,9 +43,9 @@ def _extract_json_object(raw_text: str) -> Dict[str, Any]:
 class VizArcEngine:
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        model_name: Optional[str] = None,
-        provider: Optional[str] = None,
+        api_key: str | None = None,
+        model_name: str | None = None,
+        provider: str | None = None,
     ):
         self.provider = (provider or os.getenv("VIZARC_PROVIDER") or "auto").lower().strip()
         self.model_name = model_name or os.getenv("VIZARC_MODEL")
@@ -53,10 +53,10 @@ class VizArcEngine:
         self.openai_api_key = os.getenv("OPENAI_API_KEY")
         self.anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
 
-        self.last_error: Optional[str] = None
-        self.last_model_used: Optional[str] = None
+        self.last_error: str | None = None
+        self.last_model_used: str | None = None
 
-    def _call_gemini(self, full_prompt: str) -> Optional[Dict[str, Any]]:
+    def _call_gemini(self, full_prompt: str) -> dict[str, Any] | None:
         if not self.gemini_api_key:
             return None
 
@@ -109,7 +109,7 @@ class VizArcEngine:
 
         return None
 
-    def _call_openai(self, full_prompt: str) -> Optional[Dict[str, Any]]:
+    def _call_openai(self, full_prompt: str) -> dict[str, Any] | None:
         if not self.openai_api_key:
             return None
         model = self.model_name or "gpt-4o-mini"
@@ -137,7 +137,7 @@ class VizArcEngine:
             self.last_error = str(exc)
             return None
 
-    def _call_anthropic(self, full_prompt: str) -> Optional[Dict[str, Any]]:
+    def _call_anthropic(self, full_prompt: str) -> dict[str, Any] | None:
         if not self.anthropic_api_key:
             return None
         model = self.model_name or "claude-3-5-sonnet-latest"
@@ -169,10 +169,10 @@ class VizArcEngine:
     def generate_ir(
         self,
         prompt: str,
-        archetype: Optional[str] = None,
-        codebase_context: Optional[str] = None,
-        codebase_path: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        archetype: str | None = None,
+        codebase_context: str | None = None,
+        codebase_path: str | None = None,
+    ) -> dict[str, Any]:
         """
         Generates a validated Canonical Architecture JSON IR.
         Tries configured LLM provider(s); falls back to deterministic offline codebase scan
@@ -226,9 +226,9 @@ class VizArcEngine:
         self,
         prompt: str,
         diagram_format: str = "html",
-        archetype: Optional[str] = None,
-        codebase_context: Optional[str] = None,
-        codebase_path: Optional[str] = None,
+        archetype: str | None = None,
+        codebase_context: str | None = None,
+        codebase_path: str | None = None,
     ) -> str:
         """Analyzes prompt/codebase to produce the Canonical IR and compiles to target format."""
         ir = self.generate_ir(
@@ -242,10 +242,10 @@ class VizArcEngine:
     def generate_all(
         self,
         prompt: str,
-        archetype: Optional[str] = None,
-        codebase_context: Optional[str] = None,
-        codebase_path: Optional[str] = None,
-    ) -> Dict[str, str]:
+        archetype: str | None = None,
+        codebase_context: str | None = None,
+        codebase_path: str | None = None,
+    ) -> dict[str, str]:
         """Produces the Canonical IR once and compiles into all formats simultaneously."""
         ir = self.generate_ir(
             prompt=prompt,
@@ -257,7 +257,7 @@ class VizArcEngine:
         results["ir"] = json.dumps(ir, indent=2)
         return results
 
-    def guide(self, prompt: str) -> Dict[str, Any]:
+    def guide(self, prompt: str) -> dict[str, Any]:
         """Analyzes prompt and returns recommended archetype, tiers, and an optimized prompt."""
         return guide_archetype(prompt)
 
@@ -266,7 +266,7 @@ class VizArcEngine:
         ir_data: Any,
         check_layout: bool = True,
         orientation: str = "horizontal",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Machine-readable static IR verification plus SVG geometry clearance checks."""
         if isinstance(ir_data, str):
             cleaned = ir_data.strip()
@@ -297,28 +297,28 @@ class VizArcEngine:
 
         return report
 
-    def browser_check(self, html_path: str) -> Dict[str, Any]:
+    def browser_check(self, html_path: str) -> dict[str, Any]:
         """Verify generated HTML rendering integrity via structural & headless browser checks."""
         from .qa import run_browser_check
 
         return run_browser_check(html_path)
 
-    def compare(self, base_ir: Dict[str, Any], head_ir: Dict[str, Any]) -> Dict[str, Any]:
+    def compare(self, base_ir: dict[str, Any], head_ir: dict[str, Any]) -> dict[str, Any]:
         """Computes changes between two architecture specifications."""
         return compare_architectures(base_ir, head_ir)
 
-    def compare_html(self, base_ir: Dict[str, Any], head_ir: Dict[str, Any]) -> str:
+    def compare_html(self, base_ir: dict[str, Any], head_ir: dict[str, Any]) -> str:
         """Render an interactive Before / Delta / After visual diff HTML page."""
         from .diff_renderer import render_visual_diff_html
 
         diff = self.compare(base_ir, head_ir)
         return render_visual_diff_html(base_ir, head_ir, diff)
 
-    def diagnose(self, codebase_path: str = ".", use_cache: bool = True) -> Dict[str, Any]:
+    def diagnose(self, codebase_path: str = ".", use_cache: bool = True) -> dict[str, Any]:
         """Scans code via persistent `.vizarc/` cache, finds cycles, communities, and coupling hotspots."""
         return CodebaseAnalyzer(codebase_path).diagnose(use_cache=use_cache)
 
-    def query_graph(self, term: str, codebase_path: str = ".", refresh: bool = True) -> Dict[str, Any]:
+    def query_graph(self, term: str, codebase_path: str = ".", refresh: bool = True) -> dict[str, Any]:
         """Queries the persistent local knowledge graph (`.vizarc/graph.json`)."""
         from .graph_store import GraphStore
 

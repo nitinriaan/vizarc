@@ -5,14 +5,14 @@ into a self-contained interactive HTML diff report.
 """
 
 import json
-from typing import Any, Dict
+from typing import Any
 from .logo_data import FAVICON_URI, LOGO_DARK_URI, LOGO_LIGHT_URI
 
 
 def render_visual_diff_html(
-    base_ir: Dict[str, Any],
-    head_ir: Dict[str, Any],
-    diff_result: Dict[str, Any],
+    base_ir: dict[str, Any],
+    head_ir: dict[str, Any],
+    diff_result: dict[str, Any],
 ) -> str:
     """Render an interactive Before / Delta / After visual diff HTML page."""
     payload = json.dumps(

@@ -2,13 +2,13 @@
 Graphviz (DOT) Adapter: transforms Canonical Architecture IR into Graphviz DOT syntax.
 """
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseAdapter, escape_label, sanitize_id
 
 
 class GraphvizAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         title = escape_label(ir.get("title", "Architecture"))
         tiers = ir.get("tiers", [])
         nodes = ir.get("nodes", [])

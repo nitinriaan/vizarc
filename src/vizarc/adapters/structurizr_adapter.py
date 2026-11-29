@@ -4,14 +4,14 @@ Full integration with official Structurizr Themes (https://playground.structuriz
 Applies official cloud provider tags and imports theme assets for AWS, Azure, GCP, and Kubernetes.
 """
 
-from typing import Any, Dict, Set
+from typing import Any
 
 from ..services import STRUCTURIZR_THEMES, infer_service_metadata
 from .base import BaseAdapter, escape_label, sanitize_id
 
 
 class StructurizrAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         title = escape_label(ir.get("title", "Software Architecture"))
         summary = escape_label(ir.get("summary", "System Architecture Overview"))
         nodes = ir.get("nodes", [])
@@ -25,7 +25,7 @@ class StructurizrAdapter(BaseAdapter):
         client_nodes = [n for n in nodes if n.get("tier") == "client"]
         system_nodes = [n for n in nodes if n.get("tier") != "client"]
 
-        providers_used: Set[str] = set()
+        providers_used: set[str] = set()
 
         for client in client_nodes:
             c_id = sanitize_id(client.get("id"))

@@ -7,7 +7,6 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -33,7 +32,7 @@ CLAUDE_EXTENSION_FIELDS = {
 }
 
 
-def parse_frontmatter(text: str) -> Tuple[Dict[str, str], str]:
+def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """Minimal dependency-free YAML frontmatter parser for SKILL.md validation."""
     if not text.startswith("---\n") and not text.startswith("---\r\n"):
         raise ValueError("Missing opening YAML frontmatter delimiter '---'.")
@@ -46,7 +45,7 @@ def parse_frontmatter(text: str) -> Tuple[Dict[str, str], str]:
     if end_idx is None:
         raise ValueError("Missing closing YAML frontmatter delimiter '---'.")
 
-    meta: Dict[str, str] = {}
+    meta: dict[str, str] = {}
     current_key = None
     for line in lines[1:end_idx]:
         if not line.strip() or line.strip().startswith("#"):
@@ -64,9 +63,9 @@ def parse_frontmatter(text: str) -> Tuple[Dict[str, str], str]:
     return meta, body
 
 
-def validate_skill(platform: str, skill_path: Path) -> List[str]:
+def validate_skill(platform: str, skill_path: Path) -> list[str]:
     """Validate one platform SKILL.md and return a list of errors."""
-    errors: List[str] = []
+    errors: list[str] = []
     if not skill_path.exists():
         return [f"Missing file: {skill_path}"]
 
@@ -119,7 +118,7 @@ def validate_skill(platform: str, skill_path: Path) -> List[str]:
     return errors
 
 
-def validate_claude_plugin() -> List[str]:
+def validate_claude_plugin() -> list[str]:
     """Validate .claude-plugin/plugin.json references."""
     manifest = REPO_ROOT / ".claude-plugin" / "plugin.json"
     if not manifest.exists():
@@ -129,7 +128,7 @@ def validate_claude_plugin() -> List[str]:
     except json.JSONDecodeError as exc:
         return [f"Invalid JSON in plugin.json: {exc}"]
 
-    errors: List[str] = []
+    errors: list[str] = []
     skills = data.get("skills", [])
     if isinstance(skills, str):
         skills = [skills]
@@ -142,7 +141,7 @@ def validate_claude_plugin() -> List[str]:
     return errors
 
 
-def validate_claude_marketplace() -> List[str]:
+def validate_claude_marketplace() -> list[str]:
     """Validate .claude-plugin/marketplace.json structure and plugin source paths."""
     manifest = REPO_ROOT / ".claude-plugin" / "marketplace.json"
     if not manifest.exists():
@@ -152,7 +151,7 @@ def validate_claude_marketplace() -> List[str]:
     except json.JSONDecodeError as exc:
         return [f"Invalid JSON in marketplace.json: {exc}"]
 
-    errors: List[str] = []
+    errors: list[str] = []
     if not data.get("name"):
         errors.append("marketplace.json missing required 'name'.")
     if not isinstance(data.get("owner"), dict) or not data["owner"].get("name"):

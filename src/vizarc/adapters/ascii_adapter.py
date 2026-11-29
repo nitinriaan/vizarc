@@ -2,11 +2,11 @@
 ASCII Adapter: deterministically transforms Canonical Architecture IR into terminal Unicode boxes.
 """
 
-from typing import Dict, Any
+from typing import Any
 from .base import BaseAdapter
 
 class ASCIIAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         tiers = ir.get("tiers", [])
         nodes = ir.get("nodes", [])
         edges = ir.get("edges", [])

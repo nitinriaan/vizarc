@@ -5,21 +5,21 @@ from Canonical Architecture IR (inspired by vizarch & Archify).
 100% foolproof: embeds authentic vector SVG paths directly, with zero external network requests!
 """
 
-from typing import Dict, Any, List, Tuple, Optional
+from typing import Any
 import html
 from .base import BaseAdapter
-from ..services import infer_service_metadata, PROTOCOL_COLORS, PROVIDER_COLORS, VECTOR_ICONS
+from ..services import infer_service_metadata, PROTOCOL_COLORS, VECTOR_ICONS
 
 class SVGAdapter(BaseAdapter):
     def __init__(self, orientation: str = "horizontal"):
         self.orientation = orientation
 
-    def render(self, ir: Dict[str, Any], orientation: Optional[str] = None) -> str:
+    def render(self, ir: dict[str, Any], orientation: str | None = None) -> str:
         orient = orientation or self.orientation
         return render_svg_diagram(ir, orientation=orient)
 
 
-def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> str:
+def render_svg_diagram(ir: dict[str, Any], orientation: str = "horizontal") -> str:
     """
     Renders Canonical IR to a standalone publication-grade SVG vector diagram.
     """
@@ -43,7 +43,7 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
         }
         tiers = [{"id": t, "label": tier_names.get(t, t.capitalize()), "color": "#3B82F6"} for t in detected_tiers]
 
-    nodes_by_tier: Dict[str, List[Dict[str, Any]]] = {t["id"]: [] for t in tiers}
+    nodes_by_tier: dict[str, list[dict[str, Any]]] = {t["id"]: [] for t in tiers}
     
     for node in nodes:
         t_id = node.get("tier", "services")
@@ -55,12 +55,11 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
     NODE_WIDTH = 230
     NODE_HEIGHT = 92
     PADDING_X = 50
-    PADDING_Y = 50
     HEADER_HEIGHT = 95
     FOOTER_HEIGHT = 45
 
-    node_positions: Dict[str, Tuple[float, float]] = {}
-    tier_rects: Dict[str, Tuple[float, float, float, float]] = {}
+    node_positions: dict[str, tuple[float, float]] = {}
+    tier_rects: dict[str, tuple[float, float, float, float]] = {}
 
     providers_used = set()
     for n in nodes:

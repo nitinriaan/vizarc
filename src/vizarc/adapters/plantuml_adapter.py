@@ -3,13 +3,13 @@ PlantUML Adapter: transforms Canonical Architecture IR into archetype-native
 PlantUML diagrams (Component, Sequence, Class, or State).
 """
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseAdapter, escape_label, sanitize_id
 
 
 class PlantUMLAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         archetype = (ir.get("archetype") or "architecture").lower().strip()
         title = escape_label(ir.get("title", "Architecture Diagram"))
         tiers = ir.get("tiers", [])

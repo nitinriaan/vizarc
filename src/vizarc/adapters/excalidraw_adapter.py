@@ -4,7 +4,7 @@ native Excalidraw v2 JSON scene format (.excalidraw).
 """
 
 import json
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from .base import BaseAdapter, sanitize_id
 
@@ -24,12 +24,12 @@ TIER_STROKE_COLORS = {
 
 
 class ExcalidrawAdapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         tiers = ir.get("tiers", [])
         nodes = ir.get("nodes", [])
         edges = ir.get("edges", [])
 
-        nodes_by_tier: Dict[str, List[Dict[str, Any]]] = {t["id"]: [] for t in tiers}
+        nodes_by_tier: dict[str, list[dict[str, Any]]] = {t["id"]: [] for t in tiers}
         for n in nodes:
             t_id = n.get("tier", "services")
             if t_id not in nodes_by_tier:
@@ -39,8 +39,8 @@ class ExcalidrawAdapter(BaseAdapter):
 
         box_w, box_h = 220, 84
         col_gap, row_gap = 110, 36
-        elements: List[Dict[str, Any]] = []
-        positions: Dict[str, Tuple[float, float]] = {}
+        elements: list[dict[str, Any]] = []
+        positions: dict[str, tuple[float, float]] = {}
 
         col_x = 60
         for t in tiers:

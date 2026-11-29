@@ -7,7 +7,7 @@ and build deterministic offline Architecture IRs.
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 
 from .graph_store import GraphStore, IGNORE_DIRS
 from .ir import validate_ir
@@ -29,7 +29,7 @@ class CodebaseAnalyzer:
         self.root_path = Path(root_dir).resolve()
         self.store = GraphStore(str(self.root_path))
 
-    def analyze(self) -> Dict[str, Any]:
+    def analyze(self) -> dict[str, Any]:
         """Scans the directory and compiles an architecture summary."""
         if not self.root_path.exists():
             raise FileNotFoundError(f"Directory not found: {self.root_path}")
@@ -72,7 +72,7 @@ class CodebaseAnalyzer:
             "directory_tree": "\n".join(tree_lines[:120]),
         }
 
-    def format_summary_for_prompt(self, analysis: Dict[str, Any]) -> str:
+    def format_summary_for_prompt(self, analysis: dict[str, Any]) -> str:
         """Formats analysis results into a prompt context block."""
         frameworks_str = ", ".join(analysis["detected_frameworks"]) or "Generic / Custom"
         infra_str = ", ".join(analysis["detected_infra"]) or "None detected"
@@ -85,7 +85,7 @@ class CodebaseAnalyzer:
             f"{analysis['directory_tree']}\n"
         )
 
-    def diagnose(self, use_cache: bool = True) -> Dict[str, Any]:
+    def diagnose(self, use_cache: bool = True) -> dict[str, Any]:
         """
         Deep codebase diagnostic scan backed by `.vizarc/` persistent SHA-256 cache:
         discovers internal module dependencies, import cycles, community clusters,
@@ -122,7 +122,7 @@ class CodebaseAnalyzer:
             ),
         }
 
-    def build_offline_ir(self, archetype: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
+    def build_offline_ir(self, archetype: str | None = None, use_cache: bool = True) -> dict[str, Any]:
         """
         Deterministically builds a repository-specific Canonical Architecture IR
         from the persistent AST + SQL + config knowledge graph without any LLM API key.
@@ -156,8 +156,8 @@ class CodebaseAnalyzer:
             ranked = graph_nodes[:10]
 
         nodes = []
-        id_map: Dict[str, str] = {}
-        seen_ids: Set[str] = set()
+        id_map: dict[str, str] = {}
+        seen_ids: set[str] = set()
         for entry in ranked:
             mod = entry["id"]
             nid = _node_id(mod)

@@ -10,29 +10,29 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 
-def _boxes_overlap(a: Tuple[float, float, float, float], b: Tuple[float, float, float, float], pad: float = 0.0) -> bool:
+def _boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float], pad: float = 0.0) -> bool:
     """Return True if two (x1, y1, x2, y2) bounding boxes overlap within padding."""
     return not (a[2] + pad <= b[0] or b[2] + pad <= a[0] or a[3] + pad <= b[1] or b[3] + pad <= a[1])
 
 
-def check_svg_layout(ir: Dict[str, Any], orientation: str = "horizontal") -> List[Dict[str, Any]]:
+def check_svg_layout(ir: dict[str, Any], orientation: str = "horizontal") -> list[dict[str, Any]]:
     """
     Checks SVG layout geometry for node overlaps, edge-label collisions, and viewBox overflow.
     """
     from .adapters.svg_adapter import render_svg_diagram
 
     svg_text = render_svg_diagram(ir, orientation=orientation)
-    diagnostics: List[Dict[str, Any]] = []
+    diagnostics: list[dict[str, Any]] = []
 
     vb_match = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg_text)
     vb_w = float(vb_match.group(1)) if vb_match else 1200.0
     vb_h = float(vb_match.group(2)) if vb_match else 800.0
 
     # Parse node cards: <g id="node-<id>" transform="translate(x, y)">
-    node_boxes: Dict[str, Tuple[float, float, float, float]] = {}
+    node_boxes: dict[str, tuple[float, float, float, float]] = {}
     node_w, node_h = 230.0, 92.0
     for match in re.finditer(r'<g id="node-([^"]+)" transform="translate\(([^,]+),\s*([^)]+)\)"', svg_text):
         nid = match.group(1)
@@ -62,7 +62,7 @@ def check_svg_layout(ir: Dict[str, Any], orientation: str = "horizontal") -> Lis
                 })
 
     # Parse edge label pills inside <g class="edge">
-    label_boxes: List[Tuple[str, Tuple[float, float, float, float]]] = []
+    label_boxes: list[tuple[str, tuple[float, float, float, float]]] = []
     for edge_block in re.findall(r'<g class="edge">(.*?)</g>', svg_text, re.DOTALL):
         rect_m = re.search(r'<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"', edge_block)
         text_m = re.search(r'<text[^>]*>([^<]+)</text>', edge_block)
@@ -98,7 +98,7 @@ def check_svg_layout(ir: Dict[str, Any], orientation: str = "horizontal") -> Lis
     return diagnostics
 
 
-def _find_headless_browser() -> Optional[Tuple[str, str]]:
+def _find_headless_browser() -> tuple[str, str] | None:
     """Locate an installed Chromium-based browser for headless DOM inspection."""
     candidates = [
         ("chrome", "google-chrome"),
@@ -124,7 +124,7 @@ def _find_headless_browser() -> Optional[Tuple[str, str]]:
     return None
 
 
-def run_browser_check(html_path: str) -> Dict[str, Any]:
+def run_browser_check(html_path: str) -> dict[str, Any]:
     """
     Verifies a generated VizArc HTML file via structural checks and, when available,
     a real headless Chromium/Edge DOM render pass.
@@ -134,7 +134,7 @@ def run_browser_check(html_path: str) -> Dict[str, Any]:
         raise FileNotFoundError(f"HTML file not found: {target}")
 
     content = target.read_text(encoding="utf-8")
-    issues: List[Dict[str, str]] = []
+    issues: list[dict[str, str]] = []
 
     required_ids = [
         "diagram-canvas",
@@ -186,7 +186,7 @@ def run_browser_check(html_path: str) -> Dict[str, Any]:
 
         with sync_playwright() as p:
             pw_browser = p.chromium.launch()
-            page_errors: List[str] = []
+            page_errors: list[str] = []
             for vp in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
                 page = pw_browser.new_page(viewport=vp)
                 page.on("pageerror", lambda err: page_errors.append(str(err)))

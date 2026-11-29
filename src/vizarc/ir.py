@@ -3,8 +3,7 @@ VizArc JSON Intermediate Representation (IR) Schema and Validator.
 Follows the structured architecture model for interactive diagram compilation.
 """
 
-import json
-from typing import Dict, Any, List, Optional
+from typing import Any
 
 IR_SCHEMA_PROMPT = """You are an expert software architect.
 Transform the user's specification or codebase into a structured JSON Intermediate Representation (IR).
@@ -64,7 +63,7 @@ CRITICAL SCHEMA RULES:
 5. Order tiers logically from ingress/client at the top to storage/data at the bottom.
 """
 
-def _auto_generate_decisions(nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _auto_generate_decisions(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Synthesizes high-level architectural decisions and trade-offs when not provided."""
     decisions = []
     nodes_tech_str = " ".join((n.get("tech", "") + " " + n.get("label", "")).lower() for n in nodes)
@@ -117,7 +116,7 @@ def _auto_generate_decisions(nodes: List[Dict[str, Any]], edges: List[Dict[str, 
     })
     return decisions
 
-def _auto_generate_flow_steps(nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _auto_generate_flow_steps(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Synthesizes step-by-step transaction flow narrative from graph edges."""
     steps = []
     node_map = {n["id"]: n for n in nodes}
@@ -138,7 +137,7 @@ def _auto_generate_flow_steps(nodes: List[Dict[str, Any]], edges: List[Dict[str,
         })
     return steps
 
-def validate_ir(data: Dict[str, Any]) -> Dict[str, Any]:
+def validate_ir(data: dict[str, Any]) -> dict[str, Any]:
     """
     Validates and normalizes the Architecture IR dictionary.
     Guarantees publication-grade explainer metadata (decisions, flow steps, archetype).
@@ -216,7 +215,7 @@ def validate_ir(data: Dict[str, Any]) -> Dict[str, Any]:
         "edges": validated_edges
     }
 
-def get_demo_ir() -> Dict[str, Any]:
+def get_demo_ir() -> dict[str, Any]:
     """Provides a realistic fallback IR for offline testing."""
     return {
         "title": "E-Commerce Microservices Platform",
@@ -397,7 +396,7 @@ def get_demo_ir() -> Dict[str, Any]:
 # 10 ARCHIFY DIAGRAM ARCHETYPES & GUIDANCE ENGINE
 # ==============================================================================
 
-ARCHETYPES: Dict[str, Dict[str, Any]] = {
+ARCHETYPES: dict[str, dict[str, Any]] = {
     "architecture": {
         "name": "System Architecture",
         "description": "Multi-tier services, cloud infra, microservices, component topology",
@@ -524,7 +523,7 @@ def detect_archetype(prompt: str) -> str:
     best_arch = max(scores, key=scores.get)
     return best_arch if scores[best_arch] > 0 else "architecture"
 
-def guide_archetype(prompt: str) -> Dict[str, Any]:
+def guide_archetype(prompt: str) -> dict[str, Any]:
     """Provides archetype selection guidance and an optimized prompt suggestion."""
     detected = detect_archetype(prompt)
     meta = ARCHETYPES.get(detected, ARCHETYPES["architecture"])
@@ -548,7 +547,7 @@ def guide_archetype(prompt: str) -> Dict[str, Any]:
         ]
     }
 
-def lint_ir(ir: Dict[str, Any]) -> Dict[str, Any]:
+def lint_ir(ir: dict[str, Any]) -> dict[str, Any]:
     """
     Performs machine-readable static architectural linting of an IR graph.
     Returns structured diagnostics adhering to the Archify validation spec.
@@ -690,7 +689,7 @@ def lint_ir(ir: Dict[str, Any]) -> Dict[str, Any]:
         "diagnostics": diagnostics
     }
 
-def compare_architectures(base_ir: Dict[str, Any], head_ir: Dict[str, Any]) -> Dict[str, Any]:
+def compare_architectures(base_ir: dict[str, Any], head_ir: dict[str, Any]) -> dict[str, Any]:
     """
     Calculates architectural delta between base and head IR models (Archify compare spec).
     Detects added, removed, and modified nodes and edges.

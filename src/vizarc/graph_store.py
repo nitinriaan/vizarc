@@ -14,7 +14,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 
 IGNORE_DIRS = {
     ".git", ".svn", ".vizarc", "node_modules", "venv", ".venv", "env",
@@ -32,11 +32,11 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _parse_python_ast(rel_file: str, text: str) -> Dict[str, Any]:
+def _parse_python_ast(rel_file: str, text: str) -> dict[str, Any]:
     """Extract classes, functions, docstring summary, and imports via Python's stdlib AST."""
-    classes: List[str] = []
-    functions: List[str] = []
-    imports: Set[str] = set()
+    classes: list[str] = []
+    functions: list[str] = []
+    imports: set[str] = set()
     summary = ""
 
     try:
@@ -91,13 +91,13 @@ def _parse_python_ast(rel_file: str, text: str) -> Dict[str, Any]:
     }
 
 
-def _parse_other_file(rel_file: str, ext: str, filename: str, text: str) -> Dict[str, Any]:
+def _parse_other_file(rel_file: str, ext: str, filename: str, text: str) -> dict[str, Any]:
     """Deterministic parser for JS/TS, Go, Rust, Java, SQL DDL, Markdown, and configs."""
-    imports: Set[str] = set()
-    classes: List[str] = []
-    functions: List[str] = []
-    tables: List[str] = []
-    headings: List[str] = []
+    imports: set[str] = set()
+    classes: list[str] = []
+    functions: list[str] = []
+    tables: list[str] = []
+    headings: list[str] = []
     summary = ""
 
     if ext in (".js", ".ts", ".jsx", ".tsx"):
@@ -161,12 +161,12 @@ def _parse_other_file(rel_file: str, ext: str, filename: str, text: str) -> Dict
     }
 
 
-def _detect_communities(nodes: List[str], adj: Dict[str, Set[str]]) -> Dict[str, int]:
+def _detect_communities(nodes: list[str], adj: dict[str, set[str]]) -> dict[str, int]:
     """
     Deterministic pure-Python Label Propagation clustering to group tightly coupled modules
     into communities without requiring external graph libraries.
     """
-    undirected: Dict[str, Set[str]] = {n: set(adj.get(n, set())) for n in nodes}
+    undirected: dict[str, set[str]] = {n: set(adj.get(n, set())) for n in nodes}
     for u, nbrs in adj.items():
         for v in nbrs:
             undirected.setdefault(v, set()).add(u)
@@ -180,7 +180,7 @@ def _detect_communities(nodes: List[str], adj: Dict[str, Set[str]]) -> Dict[str,
             nbrs = undirected.get(n, set())
             if not nbrs:
                 continue
-            counts: Dict[int, int] = {}
+            counts: dict[int, int] = {}
             for nb in nbrs:
                 lbl = labels[nb]
                 counts[lbl] = counts.get(lbl, 0) + 1
@@ -192,8 +192,8 @@ def _detect_communities(nodes: List[str], adj: Dict[str, Set[str]]) -> Dict[str,
             break
 
     # Renumber sequentially 0..K-1
-    remap: Dict[int, int] = {}
-    result: Dict[str, int] = {}
+    remap: dict[int, int] = {}
+    result: dict[str, int] = {}
     for n in ordered:
         raw = labels[n]
         if raw not in remap:
@@ -213,8 +213,8 @@ class GraphStore:
         self.ir_file = self.store_dir / "ir.json"
         self.prev_ir_file = self.store_dir / "ir.prev.json"
 
-    def _discover_files(self) -> List[Tuple[str, Path]]:
-        discovered: List[Tuple[str, Path]] = []
+    def _discover_files(self) -> list[tuple[str, Path]]:
+        discovered: list[tuple[str, Path]] = []
         for root, dirs, files in os.walk(self.root_path):
             dirs[:] = sorted(d for d in dirs if d not in IGNORE_DIRS)
             rel_dir = os.path.relpath(root, self.root_path)
@@ -225,7 +225,7 @@ class GraphStore:
                     discovered.append((rel_path, Path(root) / fname))
         return discovered
 
-    def sync(self, force_rebuild: bool = False) -> Dict[str, Any]:
+    def sync(self, force_rebuild: bool = False) -> dict[str, Any]:
         """
         Incrementally updates `.vizarc/cache.json` and `.vizarc/graph.json` using SHA-256 hashes.
         Returns the full persistent graph dict including `cache_stats`.
@@ -233,14 +233,14 @@ class GraphStore:
         if not self.root_path.exists():
             raise FileNotFoundError(f"Directory not found: {self.root_path}")
 
-        old_cache: Dict[str, Any] = {}
+        old_cache: dict[str, Any] = {}
         if not force_rebuild and self.cache_file.exists():
             try:
                 old_cache = json.loads(self.cache_file.read_text(encoding="utf-8")).get("files", {})
             except (json.JSONDecodeError, OSError):
                 old_cache = {}
 
-        new_cache: Dict[str, Any] = {}
+        new_cache: dict[str, Any] = {}
         cached_hits = 0
         reparsed = 0
 
@@ -269,9 +269,9 @@ class GraphStore:
         deleted_count = len(set(old_cache.keys()) - set(new_cache.keys()))
 
         # Build module-level graph across code & SQL files
-        code_nodes: Dict[str, str] = {}  # mod_name -> rel_file
-        file_counts: Dict[str, int] = {}
-        all_tables: Dict[str, str] = {}
+        code_nodes: dict[str, str] = {}  # mod_name -> rel_file
+        file_counts: dict[str, int] = {}
+        all_tables: dict[str, str] = {}
 
         for rel_file, entry in new_cache.items():
             ext = os.path.splitext(rel_file)[1].lower()
@@ -282,7 +282,7 @@ class GraphStore:
             for tbl in entry.get("tables", []):
                 all_tables[tbl.lower()] = rel_file
 
-        internal_adj: Dict[str, Set[str]] = {m: set() for m in code_nodes}
+        internal_adj: dict[str, set[str]] = {m: set() for m in code_nodes}
         for mod_name, rel_file in code_nodes.items():
             imports = new_cache[rel_file].get("imports", [])
             for tgt in imports:
@@ -306,11 +306,11 @@ class GraphStore:
                 fan_in[tgt] = fan_in.get(tgt, 0) + 1
 
         # Cycle detection
-        cycles: List[str] = []
-        visited: Dict[str, bool] = {}
-        rec_stack: Dict[str, bool] = {}
+        cycles: list[str] = []
+        visited: dict[str, bool] = {}
+        rec_stack: dict[str, bool] = {}
 
-        def find_cycle(u: str, path: List[str]) -> None:
+        def find_cycle(u: str, path: list[str]) -> None:
             visited[u] = True
             rec_stack[u] = True
             for v in sorted(internal_adj.get(u, [])):
@@ -394,7 +394,7 @@ class GraphStore:
         self.graph_file.write_text(json.dumps(graph_payload, indent=2), encoding="utf-8")
         return graph_payload
 
-    def load_or_sync(self, refresh: bool = True) -> Dict[str, Any]:
+    def load_or_sync(self, refresh: bool = True) -> dict[str, Any]:
         """Load persistent `.vizarc/graph.json`, or run an incremental SHA-256 sync."""
         if not refresh and self.graph_file.exists():
             try:
@@ -403,14 +403,14 @@ class GraphStore:
                 pass
         return self.sync(force_rebuild=False)
 
-    def query(self, term: str, refresh: bool = True) -> Dict[str, Any]:
+    def query(self, term: str, refresh: bool = True) -> dict[str, Any]:
         """Query the persistent knowledge graph for modules, symbols, SQL tables, or callers."""
         graph = self.load_or_sync(refresh=refresh)
         q = term.strip().lower()
         nodes = graph.get("nodes", [])
         edges = graph.get("edges", [])
 
-        inbound_map: Dict[str, List[str]] = {}
+        inbound_map: dict[str, list[str]] = {}
         for e in edges:
             inbound_map.setdefault(e["to"], []).append(e["from"])
 
@@ -445,7 +445,7 @@ class GraphStore:
             "docs": matching_docs[:10],
         }
 
-    def save_ir_snapshot(self, ir: Dict[str, Any]) -> None:
+    def save_ir_snapshot(self, ir: dict[str, Any]) -> None:
         """Persist latest compiled IR to `.vizarc/ir.json`, rotating previous to `.vizarc/ir.prev.json`."""
         self.store_dir.mkdir(parents=True, exist_ok=True)
         new_txt = json.dumps(ir, indent=2)
@@ -456,7 +456,7 @@ class GraphStore:
         self.ir_file.write_text(new_txt, encoding="utf-8")
 
     @staticmethod
-    def render_markdown_report(graph: Dict[str, Any]) -> str:
+    def render_markdown_report(graph: dict[str, Any]) -> str:
         """Render a concise human & agent-readable `GRAPH_REPORT.md` from the persistent graph."""
         stats = graph.get("cache_stats", {})
         lines = [

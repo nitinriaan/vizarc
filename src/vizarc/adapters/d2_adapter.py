@@ -2,7 +2,7 @@
 Deterministic D2 Lang Adapter: transforms Canonical Architecture IR into D2.
 """
 
-from typing import Any, Dict
+from typing import Any
 
 from .base import BaseAdapter, escape_label, sanitize_id
 
@@ -15,7 +15,7 @@ SHAPE_MAP = {
 
 
 class D2Adapter(BaseAdapter):
-    def render(self, ir: Dict[str, Any]) -> str:
+    def render(self, ir: dict[str, Any]) -> str:
         lines = [
             f"# {escape_label(ir.get('title', 'Architecture Diagram'))}",
             f"# {escape_label(ir.get('summary', ''))}",
@@ -28,7 +28,7 @@ class D2Adapter(BaseAdapter):
 
         nodes_by_tier = {sanitize_id(t["id"], "services"): [] for t in tiers}
         tier_labels = {sanitize_id(t["id"], "services"): t.get("label", t["id"]) for t in tiers}
-        node_tier_map: Dict[str, str] = {}
+        node_tier_map: dict[str, str] = {}
 
         for n in nodes:
             n_id = sanitize_id(n.get("id"))
