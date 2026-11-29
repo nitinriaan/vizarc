@@ -25,7 +25,7 @@ Instead of letting an LLM hallucinate diagram syntax separately for every format
 
 * **Single Source of Truth**: Analyze a system once into a typed, validated **Canonical Architecture Model (JSON IR)**—authored directly by your AI coding agent (zero extra API keys) or via `vizarc scan` / `vizarc generate`.
 * **Deterministic Multi-Format Compilation**: 9 adapters compile the same IR into interactive HTML, vector SVG, and declarative formats with zero extra LLM calls.
-* **188+ Offline Cloud Icons**: Embedded inline SVG glyphs for AWS, GCP, Azure, Kubernetes, databases, and queues—works 100% offline.
+* **42+ Offline Cloud & Stack Icons**: Embedded inline SVG glyphs for AWS, GCP, Azure, Kubernetes, databases, and queues—works 100% offline in both HTML and standalone `.svg` exports.
 * **Static & Visual QA**: Built-in graph linting + SVG bounding-box collision checks (`vizarc validate`), headless browser verification (`vizarc browser-check`), cycle/coupling diagnostics (`vizarc diagnose`), and interactive Before/Delta/After visual diffs (`vizarc compare --format html`).
 
 ---
@@ -54,7 +54,7 @@ Instead of letting an LLM hallucinate diagram syntax separately for every format
 | **Mermaid.js** | GitHub/GitLab markdown, PRs, Notion | `.mmd` |
 | **PlantUML** | Enterprise UML component and sequence diagrams | `.puml` |
 | **Graphviz (DOT)** | Automated dependency graphs and high-density trees | `.dot` |
-| **Excalidraw** | Hand-drawn whiteboard sketches | `.excalidraw.mmd` |
+| **Excalidraw** | Native Excalidraw v2 JSON scene for whiteboard collaboration | `.excalidraw` |
 | **ASCII** | Terminal output and inline code documentation | `.txt` |
 
 ---

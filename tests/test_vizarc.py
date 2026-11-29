@@ -8,7 +8,8 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from vizarc.adapters import render_all_formats
+from vizarc.adapters import render_all_formats, render_ir
+from vizarc.analyzer import CodebaseAnalyzer
 from vizarc.cli import main as cli_main
 from vizarc.engine import VizArcEngine
 from vizarc.ir import get_demo_ir, validate_ir
@@ -22,6 +23,40 @@ def test_all_adapters_render_cleanly():
     assert expected.issubset(renders.keys())
     for fmt, output in renders.items():
         assert isinstance(output, str) and len(output.strip()) > 0, f"Empty output for {fmt}"
+
+    # Verify SVG renders embedded vector icon paths inside node cards
+    assert '<g transform="translate(14, 13)' in renders["svg"]
+
+    # Verify Excalidraw outputs native Excalidraw v2 JSON
+    excal = json.loads(renders["excalidraw"])
+    assert excal["type"] == "excalidraw" and len(excal["elements"]) > 0
+
+
+def test_archetype_native_mermaid_and_escaping():
+    base = validate_ir(get_demo_ir())
+    base["nodes"][0]["label"] = 'Web "Store" Client'
+
+    seq = render_ir({**base, "archetype": "sequence"}, "mermaid")
+    assert seq.startswith("sequenceDiagram")
+
+    erd = render_ir({**base, "archetype": "erd"}, "mermaid")
+    assert erd.startswith("erDiagram")
+
+    cls = render_ir({**base, "archetype": "class"}, "mermaid")
+    assert cls.startswith("classDiagram")
+
+    state = render_ir({**base, "archetype": "lifecycle"}, "mermaid")
+    assert state.startswith("stateDiagram-v2")
+
+    d2 = render_ir(base, "d2")
+    assert 'Web \\"Store\\" Client' in d2
+
+
+def test_offline_codebase_analyzer_ir():
+    repo_root = Path(__file__).resolve().parent.parent
+    ir = CodebaseAnalyzer(str(repo_root)).build_offline_ir()
+    assert len(ir["nodes"]) >= 3
+    assert "vizarc" in ir["title"].lower()
 
 
 def test_html_contains_dual_view_and_story_video():

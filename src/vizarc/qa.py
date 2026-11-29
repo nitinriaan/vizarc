@@ -180,48 +180,79 @@ def run_browser_check(html_path: str) -> Dict[str, Any]:
     rendered_edges = None
     explainer_rendered = None
 
-    browser = _find_headless_browser()
-    if browser:
-        kind, exe = browser
-        file_url = target.as_uri()
-        cmd = [
-            exe,
-            "--headless=new",
-            "--disable-gpu",
-            "--no-sandbox",
-            "--virtual-time-budget=2500",
-            "--dump-dom",
-            file_url,
-        ]
-        try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace")
-            if proc.returncode == 0 and proc.stdout:
-                browser_used = kind
-                dom = proc.stdout
-                rendered_nodes = len(re.findall(r'class="node-group"', dom))
-                rendered_edges = len(re.findall(r'class="edge-path', dom))
-                explainer_rendered = 'class="exp-hero"' in dom
+    # Prefer Playwright if installed for multi-viewport + JS pageerror verification
+    try:
+        from playwright.sync_api import sync_playwright
 
-                if expected_nodes > 0 and rendered_nodes != expected_nodes:
+        with sync_playwright() as p:
+            pw_browser = p.chromium.launch()
+            page_errors: List[str] = []
+            for vp in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+                page = pw_browser.new_page(viewport=vp)
+                page.on("pageerror", lambda err: page_errors.append(str(err)))
+                page.goto(target.as_uri(), wait_until="load")
+                page.wait_for_timeout(250)
+                if vp["width"] == 1440:
+                    rendered_nodes = page.locator(".node-group").count()
+                    rendered_edges = page.locator(".edge-path").count()
+                    explainer_rendered = page.locator(".exp-hero").count() > 0
+                overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+                if overflow:
                     issues.append({
                         "severity": "error",
-                        "check": "BROWSER_NODES",
-                        "message": f"Expected {expected_nodes} rendered SVG nodes, got {rendered_nodes}.",
+                        "check": f"VIEWPORT_OVERFLOW_{vp['width']}x{vp['height']}",
+                        "message": f"Horizontal overflow detected at {vp['width']}x{vp['height']}.",
                     })
-                if expected_edges > 0 and rendered_edges != expected_edges:
-                    issues.append({
-                        "severity": "error",
-                        "check": "BROWSER_EDGES",
-                        "message": f"Expected {expected_edges} rendered SVG edges, got {rendered_edges}.",
-                    })
-                if not explainer_rendered:
-                    issues.append({
-                        "severity": "error",
-                        "check": "BROWSER_EXPLAINER",
-                        "message": "One-Page Explainer DOM failed to render in headless browser.",
-                    })
-        except (subprocess.SubprocessError, OSError):
-            browser_used = "static-only"
+                page.close()
+            pw_browser.close()
+            browser_used = "playwright"
+            for perr in page_errors:
+                issues.append({"severity": "error", "check": "JS_RUNTIME", "message": perr})
+    except Exception:
+        browser = _find_headless_browser()
+        if browser:
+            kind, exe = browser
+            file_url = target.as_uri()
+            cmd = [
+                exe,
+                "--headless=new",
+                "--disable-gpu",
+                "--no-sandbox",
+                "--window-size=1440,900",
+                "--virtual-time-budget=2500",
+                "--dump-dom",
+                file_url,
+            ]
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace")
+                if proc.returncode == 0 and proc.stdout:
+                    browser_used = kind
+                    dom = proc.stdout
+                    rendered_nodes = len(re.findall(r'class="node-group"', dom))
+                    rendered_edges = len(re.findall(r'class="edge-path', dom))
+                    explainer_rendered = 'class="exp-hero"' in dom
+            except (subprocess.SubprocessError, OSError):
+                browser_used = "static-only"
+
+    if browser_used != "static-only":
+        if expected_nodes > 0 and rendered_nodes != expected_nodes:
+            issues.append({
+                "severity": "error",
+                "check": "BROWSER_NODES",
+                "message": f"Expected {expected_nodes} rendered SVG nodes, got {rendered_nodes}.",
+            })
+        if expected_edges > 0 and rendered_edges != expected_edges:
+            issues.append({
+                "severity": "error",
+                "check": "BROWSER_EDGES",
+                "message": f"Expected {expected_edges} rendered SVG edges, got {rendered_edges}.",
+            })
+        if not explainer_rendered:
+            issues.append({
+                "severity": "error",
+                "check": "BROWSER_EXPLAINER",
+                "message": "One-Page Explainer DOM failed to render in headless browser.",
+            })
 
     errors = [i for i in issues if i["severity"] == "error"]
     return {

@@ -9,6 +9,7 @@ Features Dynamic Workflow Route Tracing with Live Node State Updates:
 - 🔍 Node Inspector Drawer: Upstream/downstream dependency breakdown & participating lifecycle steps.
 """
 
+import html as html_lib
 import json
 from typing import Dict, Any
 from .services import infer_service_metadata, PROTOCOL_COLORS, PROVIDER_COLORS, VECTOR_ICONS
@@ -28,13 +29,15 @@ def compile_to_html(ir: Dict[str, Any]) -> str:
     enriched_ir["nodes"] = enriched_nodes
 
     ir_json_str = json.dumps(enriched_ir, indent=2)
+    safe_title = html_lib.escape(str(ir.get("title", "Architecture Explainer")))
+    safe_summary = html_lib.escape(str(ir.get("summary", "")))
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{ir.get('title', 'Architecture Explainer')} — VizArc</title>
+  <title>{safe_title} — VizArc</title>
   <link rel="icon" type="image/png" href="{FAVICON_URI}">
   <style>
     :root {{
@@ -810,8 +813,8 @@ def compile_to_html(ir: Dict[str, Any]) -> str:
         <button class="view-tab" id="tab-explainer" title="One-Page Architectural Explainer (Key: 2)">📄 Explainer</button>
       </div>
       <div>
-        <div class="doc-title">{ir.get('title', 'Architecture Canvas')}</div>
-        <div class="doc-summary" title="{ir.get('summary', '')}">{ir.get('summary', '')}</div>
+        <div class="doc-title">{safe_title}</div>
+        <div class="doc-summary" title="{safe_summary}">{safe_summary}</div>
       </div>
     </div>
 
@@ -1874,6 +1877,9 @@ def compile_to_html(ir: Dict[str, Any]) -> str:
       const svgH = b.height + pad * 2;
       
       const clone = document.getElementById("diagram-canvas").cloneNode(true);
+      const cloneScene = clone.querySelector("#scene-root");
+      if (cloneScene) cloneScene.removeAttribute("transform");
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       clone.setAttribute("viewBox", `${{b.x - pad}} ${{b.y - pad}} ${{svgW}} ${{svgH}}`);
       clone.setAttribute("width", svgW);
       clone.setAttribute("height", svgH);
@@ -1895,6 +1901,9 @@ def compile_to_html(ir: Dict[str, Any]) -> str:
       const svgH = b.height + pad * 2;
       
       const clone = document.getElementById("diagram-canvas").cloneNode(true);
+      const cloneScene = clone.querySelector("#scene-root");
+      if (cloneScene) cloneScene.removeAttribute("transform");
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       clone.setAttribute("viewBox", `${{b.x - pad}} ${{b.y - pad}} ${{svgW}} ${{svgH}}`);
       clone.setAttribute("width", svgW);
       clone.setAttribute("height", svgH);

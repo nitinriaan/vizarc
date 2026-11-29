@@ -36,7 +36,7 @@ FORMAT_EXTENSIONS = {
     "structurizr": "dsl",
     "plantuml": "puml",
     "graphviz": "dot",
-    "excalidraw": "excalidraw.mmd",
+    "excalidraw": "excalidraw",
     "ascii": "txt",
     "ir": "json",
 }
@@ -175,14 +175,20 @@ def main():
     help="Layout direction for SVG renderer (horizontal LR vs vertical TB).",
 )
 @click.option(
+    "--provider",
+    type=click.Choice(["auto", "gemini", "openai", "anthropic"], case_sensitive=False),
+    default="auto",
+    help="LLM provider when generating IR from prompt.",
+)
+@click.option(
     "--open", "open_browser",
     is_flag=True,
     default=False,
     help="Open generated HTML/SVG in browser.",
 )
-def generate(prompt: str, format: str, archetype: Optional[str], output: Optional[str], orientation: str, open_browser: bool):
+def generate(prompt: str, format: str, archetype: Optional[str], output: Optional[str], orientation: str, provider: str, open_browser: bool):
     """Generate architecture diagrams from a prompt specification."""
-    engine = VizArcEngine()
+    engine = VizArcEngine(provider=provider)
     console.print(f"[bold cyan]VizArc[/bold cyan] compiling to [green]{format.upper()}[/green]...")
     ir = engine.generate_ir(prompt=prompt, archetype=archetype)
     _write_or_print_output(ir, format, output, orientation, open_browser)
@@ -278,7 +284,7 @@ def scan(path: str, format: str, output: Optional[str], orientation: str, open_b
 
     prompt = f"Map the architectural components, service layers, and data flow for the {analysis['root_name']} project."
     engine = VizArcEngine()
-    ir = engine.generate_ir(prompt=prompt, codebase_context=context)
+    ir = engine.generate_ir(prompt=prompt, codebase_context=context, codebase_path=path)
 
     if not output and format not in ("all", "html", "svg"):
         output = f"ARCHITECTURE.{FORMAT_EXTENSIONS.get(format, 'txt')}"
@@ -713,20 +719,35 @@ def doctor():
     py_ok = (major, minor) >= (3, 12)
     console.print(f"  [{'green' if py_ok else 'red'}]{'✔' if py_ok else '✖'}[/] Python Version: {py_ver} (>= 3.12 required)")
 
-    deps = ["streamlit", "rich", "click", "google.generativeai", "dotenv", "PIL"]
-    for d in deps:
+    core_deps = ["rich", "click", "dotenv"]
+    for d in core_deps:
         try:
             __import__(d)
-            console.print(f"  [green]✔[/green] Dependency '{d}': installed")
+            console.print(f"  [green]✔[/green] Core Dependency '{d}': installed")
         except ImportError:
-            console.print(f"  [red]✖[/red] Dependency '{d}': missing")
+            console.print(f"  [red]✖[/red] Core Dependency '{d}': missing")
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if api_key:
-        masked = api_key[:6] + "..." + api_key[-4:] if len(api_key) > 10 else "SET"
-        console.print(f"  [green]✔[/green] GEMINI_API_KEY: Configured ({masked})")
+    try:
+        __import__("google.genai")
+        console.print("  [green]✔[/green] LLM SDK 'google-genai': installed")
+    except ImportError:
+        console.print("  [yellow]![/yellow] LLM SDK 'google-genai': not installed (install 'google-genai' to replace legacy SDK)")
+
+    for opt_pkg in ("streamlit", "playwright"):
+        try:
+            __import__(opt_pkg)
+            console.print(f"  [green]✔[/green] Optional Extra '{opt_pkg}': installed")
+        except ImportError:
+            console.print(f"  [dim]-[/dim] Optional Extra '{opt_pkg}': not installed")
+
+    configured_keys = [
+        name for name in ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
+        if os.getenv(name)
+    ]
+    if configured_keys:
+        console.print(f"  [green]✔[/green] LLM API Keys Configured: {', '.join(configured_keys)}")
     else:
-        console.print("  [yellow]![/yellow] GEMINI_API_KEY: Not set (agent IR compilation & presets work offline)")
+        console.print("  [yellow]![/yellow] LLM API Keys: None set (agent IR compilation, offline scan & presets work offline)")
 
     repo_root = Path(__file__).resolve().parent.parent.parent
     assets_dir = Path.cwd() / "assets"

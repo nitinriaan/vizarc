@@ -242,7 +242,7 @@ with col_preview:
                     "🧜‍♂️ Mermaid.js": ("mermaid", "mermaid", "https://mermaid.live"),
                     "📐 PlantUML Component": ("plantuml", "text", "https://www.planttext.com"),
                     "🕸️ Graphviz (DOT)": ("graphviz", "dot", None),
-                    "🎨 Excalidraw": ("excalidraw", "text", "https://excalidraw.com"),
+                    "🎨 Excalidraw": ("excalidraw", "json", "https://excalidraw.com"),
                     "📟 ASCII / Unicode Box Art": ("ascii", "text", None),
                     "📦 Canonical Architecture Model (JSON IR)": ("ir", "json", None)
                 }
@@ -268,5 +268,27 @@ with col_preview:
                     )
 
                 st.code(compiled_output, language=lang)
+
+        # Architecture Health & Visual Diff Parity
+        qa_engine = VizArcEngine()
+        val_report = qa_engine.validate(current_ir, orientation=selected_orientation)
+        with st.expander(
+            f"🩺 Architecture Health: {val_report['error_count']} Errors, {val_report['warning_count']} Warnings",
+            expanded=False,
+        ):
+            if not val_report["diagnostics"]:
+                st.success("All static & SVG layout checks passed.")
+            else:
+                for diag in val_report["diagnostics"]:
+                    st.write(f"**[{diag['severity'].upper()}] `{diag['ruleCode']}`** — {diag['message']}")
+
+        with st.expander("🔀 Compare Against Preset (Visual Architecture Diff)", expanded=False):
+            cmp_options = [f"{t['name']} ({t['id']})" for t in TEMPLATES]
+            cmp_choice = st.selectbox("Compare current diagram against baseline preset:", cmp_options, key="cmp_preset")
+            cmp_id = cmp_choice.split("(")[-1].replace(")", "").strip()
+            base_tpl = get_template(cmp_id)
+            if base_tpl:
+                diff_html = qa_engine.compare_html(base_tpl["ir"], current_ir)
+                components.html(diff_html, height=560, scrolling=True)
     else:
         st.info("👈 Enter a system description or load a preset, then click 'Generate Canvas'.")

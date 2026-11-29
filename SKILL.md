@@ -81,10 +81,11 @@ vizarc generate "AWS serverless topology with Lambda and DynamoDB" --format svg 
 # Scan local codebase and generate an interactive architecture explainer
 vizarc scan . --format html --output architecture.html
 
-# Diagnose codebase cycles & coupling hotspots, or validate/compare architectures
+# Diagnose codebase cycles & coupling hotspots, validate graphs + layout, run browser QA, or generate visual diffs
 vizarc diagnose .
 vizarc validate architecture.html
-vizarc compare base_arch.html head_arch.html
+vizarc browser-check architecture.html
+vizarc compare base_arch.html head_arch.html --format html -o architecture_diff.html
 
 # Compile into ALL 9 formats simultaneously (HTML, SVG, D2, C4, Mermaid, PlantUML, DOT, Excalidraw, ASCII)
 vizarc generate "RAG AI Agent system" --format all -o ./dist
@@ -112,7 +113,7 @@ streamlit run app.py
 | **Mermaid** | `.mmd` | Native GitHub markdown flowcharts |
 | **PlantUML** | `.puml` | Component and sequence diagrams |
 | **Graphviz** | `.dot` | Automated graph layouts & dependency trees |
-| **Excalidraw** | `.excalidraw` | Whiteboard hand-drawn style |
+| **Excalidraw** | `.excalidraw` | Whiteboard hand-drawn style (native JSON scene) |
 | **ASCII** | `.txt` | Terminal output and code comment headers |
 
 ---
@@ -128,10 +129,10 @@ Inside the generated `.html` file:
   - Step-by-step transaction lifecycle with clickable "Inspect on Canvas" shortcuts.
   - Comprehensive Component & Service catalog.
   - Upstream-to-downstream communication protocol matrix.
-* **Authentic Embedded Vector Icons**: 188+ official AWS, GCP, Azure, and K8s icons embedded inline — 100% offline-proof.
+* **Authentic Embedded Vector Icons**: 42+ official AWS, GCP, Azure, K8s, database, and queue icons embedded inline — 100% offline-proof.
 * **Upstream & Downstream Link Tracing**: Click any service to highlight all callers (upstream, green) and outgoing calls (downstream, amber) with glowing paths.
 * **MiniMap**: Live viewport tracker in the bottom-right corner.
 * **Node Detail Drawer**: Displays technology stack, role description, and associated code files with a deep link to the explainer view.
-* **Client-Side Export**: Instant download of standalone `.svg`, high-DPI `.png` rasterization, or clean print/PDF whitepaper (`Ctrl+P`).
+* **Client-Side Export**: Instant download of standalone `.svg`, high-DPI `.png`, animated **`.webm` Story Video**, or clean print/PDF whitepaper (`Ctrl+P`).
 * **Keyboard Shortcuts**: `1` (Canvas), `2` (Explainer), `/` (Search), `D` (Theme), `M` (Flow Motion), `O` (Flip Layout), `R` (Fit to View), `F` (Fullscreen).
 * **Zero Dependencies**: Fully self-contained SVG + CSS + JS; runs 100% offline in any browser.

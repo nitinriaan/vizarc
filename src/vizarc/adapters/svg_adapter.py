@@ -187,17 +187,23 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
 
     # 2. Tiers Group (Boundary Boxes)
     svg_parts.append('  <!-- Tiers -->\n  <g id="tiers">')
+    tier_index_map = {t["id"]: idx for idx, t in enumerate(tiers)}
+    node_tier_map = {n.get("id"): n.get("tier", "services") for n in nodes}
     for t in tiers:
         t_id = t["id"]
         if t_id not in tier_rects:
             continue
         tx, ty, tw, th = tier_rects[t_id]
         t_color = t.get("color", "#3B82F6")
-        t_label = html.escape(t.get("label", t_id).upper())
+        raw_t_label = t.get("label", t_id).upper()
+        max_pill_w = max(80, tw - 24)
+        max_chars = max(8, int((max_pill_w - 16) / 7.5))
+        t_label = html.escape(raw_t_label[:max_chars - 2] + ".." if len(raw_t_label) > max_chars else raw_t_label)
+        pill_w = min(max_pill_w, len(t_label) * 7.5 + 16)
 
         tier_box = f"""    <g id="tier-{t_id}">
       <rect x="{int(tx)}" y="{int(ty)}" width="{int(tw)}" height="{int(th)}" rx="14" fill="#0F172A" fill-opacity="0.3" stroke="{t_color}" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="5 5"/>
-      <rect x="{int(tx + 12)}" y="{int(ty - 11)}" width="{len(t_label)*7.5 + 16}" height="20" rx="5" fill="#090D16" stroke="{t_color}" stroke-opacity="0.5" stroke-width="1"/>
+      <rect x="{int(tx + 12)}" y="{int(ty - 11)}" width="{int(pill_w)}" height="20" rx="5" fill="#090D16" stroke="{t_color}" stroke-opacity="0.5" stroke-width="1"/>
       <text x="{int(tx + 20)}" y="{int(ty + 3.5)}" fill="{t_color}" font-size="9.5" font-weight="700" letter-spacing="0.08em">{t_label}</text>
     </g>"""
         svg_parts.append(tier_box)
@@ -218,6 +224,8 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
         marker_id = f"arrow-{proto}" if proto in PROTOCOL_COLORS else "arrow-default"
         edge_label = html.escape(edge.get("label", ""))
 
+        tier_span = abs(tier_index_map.get(node_tier_map.get(u, ""), 0) - tier_index_map.get(node_tier_map.get(v, ""), 0))
+
         if orientation == "horizontal":
             sx = x1 + NODE_WIDTH
             sy = y1 + NODE_HEIGHT / 2
@@ -225,9 +233,12 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
             ty = y2 + NODE_HEIGHT / 2
 
             dx = abs(tx - sx) * 0.5
-            path_d = f"M {sx} {sy} C {sx + dx} {sy}, {tx - dx} {ty}, {tx} {ty}"
+            arc_offset = -55 * (tier_span - 1) if tier_span > 1 else 0
+            cy1 = sy + arc_offset
+            cy2 = ty + arc_offset
+            path_d = f"M {sx} {sy} C {sx + dx} {cy1}, {tx - dx} {cy2}, {tx} {ty}"
             mid_x = (sx + tx) / 2
-            mid_y = (sy + ty) / 2
+            mid_y = (sy + ty) / 2 + (arc_offset * 0.75)
         else:
             sx = x1 + NODE_WIDTH / 2
             sy = y1 + NODE_HEIGHT
@@ -235,8 +246,11 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
             ty = y2
 
             dy = abs(ty - sy) * 0.5
-            path_d = f"M {sx} {sy} C {sx} {sy + dy}, {tx} {ty - dy}, {tx} {ty}"
-            mid_x = (sx + tx) / 2
+            arc_offset = 55 * (tier_span - 1) if tier_span > 1 else 0
+            cx1 = sx + arc_offset
+            cx2 = tx + arc_offset
+            path_d = f"M {sx} {sy} C {cx1} {sy + dy}, {cx2} {ty - dy}, {tx} {ty}"
+            mid_x = (sx + tx) / 2 + (arc_offset * 0.75)
             mid_y = (sy + ty) / 2
 
         edge_svg = f"""    <g class="edge">
@@ -274,13 +288,18 @@ def render_svg_diagram(ir: Dict[str, Any], orientation: str = "horizontal") -> s
       
       <!-- Top Brand Color Stripe -->
       <path d="M 0 10 Q 0 0 10 0 L {NODE_WIDTH - 10} 0 Q {NODE_WIDTH} 0 {NODE_WIDTH} 10 L {NODE_WIDTH} 4 L 0 4 Z" fill="{brand_color}"/>
-      
+
+      <!-- Embedded Service Vector Icon -->
+      <g transform="translate(14, 13) scale(0.75)">
+        <path d="{icon_path}" fill="{brand_color}"/>
+      </g>
+
       <!-- Provider Pill -->
       <rect x="{NODE_WIDTH - 64}" y="12" width="52" height="17" rx="8.5" fill="#090D16" stroke="{brand_color}" stroke-opacity="0.5" stroke-width="1"/>
       <text x="{NODE_WIDTH - 38}" y="23.5" fill="{brand_color}" font-size="8" font-weight="700" text-anchor="middle">{provider}</text>
 
       <!-- Node Title (Archify Clean Typographic Card) -->
-      <text x="16" y="28" fill="#F8FAFC" font-size="12.5" font-weight="700">{label[:22] + ('..' if len(label) > 22 else '')}</text>
+      <text x="38" y="28" fill="#F8FAFC" font-size="12" font-weight="700">{label[:18] + ('..' if len(label) > 18 else '')}</text>
       
       <!-- Tech Stack -->
       <text x="16" y="48" fill="#38BDF8" font-size="9.5" font-weight="600">{tech[:30] + ('..' if len(tech) > 30 else '')}</text>

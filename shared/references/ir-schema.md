@@ -98,7 +98,7 @@
 | `structurizr` | `.dsl` | Structurizr C4 DSL with cloud themes |
 | `plantuml` | `.puml` | PlantUML component diagram |
 | `graphviz` | `.dot` | Graphviz DOT graph |
-| `excalidraw` | `.excalidraw.mmd` | Excalidraw-compatible diagram syntax |
+| `excalidraw` | `.excalidraw` | Native Excalidraw v2 JSON scene |
 | `ascii` | `.txt` | Terminal box diagram |
 | `ir` | `.json` | Validated/normalized Canonical IR JSON |
 | `all` | directory | Writes all formats simultaneously |

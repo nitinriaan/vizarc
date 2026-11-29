@@ -13,7 +13,7 @@ metadata:
 # VizArc — Universal Architecture Compiler & Explainer (Claude Code)
 
 VizArc compiles a single **Canonical Architecture Model (JSON IR)** deterministically into:
-- **Interactive HTML (`html`)**: Dual-view canvas (pan/zoom, animated flow motion, 188+ embedded cloud icons, upstream/downstream tracing, minimap) + One-Page Architectural Explainer (executive summary, ADRs, transaction stepper, protocol matrix).
+- **Interactive HTML (`html`)**: Dual-view canvas (pan/zoom, animated flow motion, 42+ embedded cloud & stack icons, upstream/downstream tracing, minimap) + One-Page Architectural Explainer (executive summary, ADRs, transaction stepper, protocol matrix).
 - **Pure Vector SVG (`svg`)**: Publication-grade vector diagram for READMEs, PRs, and slides (`--orientation horizontal|vertical`).
 - **Declarative & Text Formats**: `d2`, `mermaid`, `structurizr` (C4 DSL), `plantuml`, `graphviz` (DOT), `excalidraw`, `ascii`, `ir` (normalized JSON), or `all`.
 

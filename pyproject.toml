@@ -24,11 +24,22 @@ classifiers = [
     "Topic :: Software Development :: Documentation",
 ]
 dependencies = [
-    "google-generativeai>=0.8.0",
+    "google-genai>=1.0.0",
     "python-dotenv>=1.0.0",
     "click>=8.1.0",
     "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+studio = [
     "streamlit>=1.35.0",
+]
+qa = [
+    "playwright>=1.45.0",
+]
+all = [
+    "streamlit>=1.35.0",
+    "playwright>=1.45.0",
 ]
 
 [project.urls]
