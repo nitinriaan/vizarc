@@ -17,6 +17,16 @@
   Compile any codebase, prompt, or plan into a single <strong>Canonical Architecture IR</strong>, then deterministically render an <strong>Interactive Dual-View HTML Explainer</strong>, <strong>Vector SVG</strong>, <strong>D2</strong>, <strong>Structurizr C4</strong>, <strong>Mermaid</strong>, <strong>PlantUML</strong>, <strong>Graphviz</strong>, <strong>Excalidraw</strong>, and <strong>ASCII</strong> in one pass.
 </p>
 
+<p align="center">
+  <a href="https://github.com/nitinriaan/vizarc/raw/main/assets/demo/vizarc-demo.mp4">
+    <img src="assets/demo/vizarc-demo-preview.gif" alt="VizArc Demo Walkthrough — One Canonical IR to Nine Deterministic Outputs" width="840"/>
+  </a><br/>
+  <sub>
+    🎬 <a href="https://github.com/nitinriaan/vizarc/raw/main/assets/demo/vizarc-demo.mp4"><strong>Watch Full 1080p Demo Video (MP4)</strong></a> ·
+    📁 <a href="assets/demo/vizarc-demo.mp4"><code>assets/demo/vizarc-demo.mp4</code></a>
+  </sub>
+</p>
+
 ---
 
 ## 🚀 Why VizArc?
